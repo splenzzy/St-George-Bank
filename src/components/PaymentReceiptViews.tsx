@@ -1,0 +1,216 @@
+import React, { useState } from 'react';
+import { Check, Menu, Plus, Share2 } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
+
+export interface PaymentReceiptData {
+  recipientName: string;
+  amount: number;
+  receiptNo: string;
+  paymentDetailsId: string;
+  transactionDate: string;
+  sentViaOsko: boolean;
+  isNewPayee?: boolean;
+  subtitle?: string;
+}
+
+export function OskoLogo() {
+  return (
+    <span className="inline-flex items-center gap-1.5 select-none">
+      <span className="text-[19px] font-medium tracking-tight text-[#1A1D1B]">Osko</span>
+      <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="11" stroke="#1A1D1B" strokeWidth="2.2" strokeDasharray="52 10" />
+        <circle cx="14" cy="14" r="6" stroke="#1A1D1B" strokeWidth="2.2" strokeDasharray="28 8" />
+        <circle cx="14" cy="14" r="1.8" fill="#1A1D1B" />
+      </svg>
+    </span>
+  );
+}
+
+export function PaymentSentScreen({
+  receipt,
+  isFavourite,
+  onViewDetails,
+  onAddFavourite,
+  onDone,
+}: {
+  receipt: PaymentReceiptData;
+  isFavourite: boolean;
+  onViewDetails: () => void;
+  onAddFavourite: () => void;
+  onDone: () => void;
+}) {
+  const [shared, setShared] = useState(false);
+
+  const handleShare = () => {
+    const text = `St.George Osko Payment Receipt\nPaid ${formatCurrency(receipt.amount)} to ${
+      receipt.recipientName
+    }\nPayment details: ${receipt.paymentDetailsId}\nReceipt no: ${receipt.receiptNo}`;
+    if (navigator.share) {
+      navigator.share({ title: 'St.George Payment Receipt', text }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(text);
+    }
+    setShared(true);
+    setTimeout(() => setShared(false), 2000);
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white justify-between">
+      <div className="p-6 sm:p-8 max-w-md mx-auto w-full flex-1 flex flex-col justify-center">
+        {/* Green Circle Checkmark matching images__37__0ec751bd.jpeg */}
+        <div className="w-16 h-16 rounded-full bg-[#0C7D26] flex items-center justify-center text-white mb-6">
+          <Check className="w-9 h-9 stroke-[2.5]" />
+        </div>
+
+        <h2 className="font-display text-[28px] font-bold text-[#141A16] tracking-tight">
+          Sent
+        </h2>
+
+        <p className="mt-3 text-[16px] text-[#2C332E] leading-snug">
+          We&apos;ve sent <span className="font-semibold tabular-nums">{formatCurrency(receipt.amount)}</span> to{' '}
+          <span className="font-semibold">{receipt.recipientName}</span>
+        </p>
+
+        <p className="mt-4 text-[14.5px] text-[#3B423D] leading-relaxed">
+          They should have this Osko payment within a minute! For first time payees a security hold of up to 24 hrs may be applied.
+        </p>
+
+        <button
+          type="button"
+          onClick={onViewDetails}
+          className="mt-5 text-left text-[15px] text-[#2C332E] hover:underline cursor-pointer"
+        >
+          Payment details{' '}
+          <span className="text-[#9E524E] font-mono-num font-medium">
+            {receipt.paymentDetailsId}
+          </span>
+        </button>
+
+        {/* Share & Add favourite buttons matching images__37__0ec751bd.jpeg */}
+        <div className="mt-8 flex items-start gap-12">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex flex-col items-center gap-2 text-[#1C2B23] hover:text-[#D71518] transition-colors cursor-pointer"
+          >
+            <Share2 className="w-5 h-5 stroke-[1.75]" />
+            <span className="text-[12.5px] font-medium">{shared ? 'Copied' : 'Share'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onAddFavourite}
+            disabled={isFavourite}
+            className="flex flex-col items-center gap-2 text-[#1C2B23] hover:text-[#D71518] disabled:opacity-70 transition-colors cursor-pointer"
+          >
+            {isFavourite ? (
+              <Check className="w-5 h-5 text-[#0C7D26]" />
+            ) : (
+              <Plus className="w-5 h-5 stroke-[1.75]" />
+            )}
+            <span className="text-[12.5px] font-medium text-center leading-tight">
+              {isFavourite ? 'Added\nfavourite' : 'Add\nfavourite'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Full-width red Done CTA matching images__37__0ec751bd.jpeg */}
+      <div className="p-4 pt-2 bg-white">
+        <button
+          type="button"
+          onClick={onDone}
+          className="w-full py-3.5 text-[15px] font-semibold text-white bg-[#EE1C25] hover:bg-[#D4151D] rounded-[4px] transition-colors cursor-pointer"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PaymentDetailsScreen({
+  receipt,
+  onBack,
+}: {
+  receipt: PaymentReceiptData;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex flex-col h-full bg-white overflow-y-auto">
+      {/* Header matching images__1__571fa68e.png */}
+      <header className="px-4 py-3 flex items-center justify-between border-b border-[#ECECEC]">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back"
+          className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#3B423D] hover:bg-black/5 rounded cursor-pointer"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <h2 className="text-[15px] font-medium text-[#1C2B23]">Payment Details</h2>
+        <div className="w-10" />
+      </header>
+
+      <div className="p-6 max-w-md mx-auto w-full space-y-5">
+        {/* Green Circle Checkmark */}
+        <div className="w-14 h-14 rounded-full bg-[#0C7D26] flex items-center justify-center text-white">
+          <Check className="w-8 h-8 stroke-[2.5]" />
+        </div>
+
+        <div>
+          <h3 className="font-display text-[24px] font-bold text-[#141A16] leading-tight">
+            Paid {formatCurrency(receipt.amount)} to
+            <br />
+            {receipt.recipientName}
+          </h3>
+          <div className="mt-3 text-[13.5px] text-[#666C68] font-mono-num">
+            Receipt no: {receipt.receiptNo}
+          </div>
+        </div>
+
+        <hr className="border-[#E6E8E6]" />
+
+        <div className="space-y-4">
+          <div>
+            <div className="text-[13px] text-[#666C68]">Paid to</div>
+            <div className="text-[14.5px] font-medium text-[#141A16] mt-0.5">
+              {receipt.recipientName}
+            </div>
+            {receipt.subtitle && (
+              <div className="text-[12px] text-[#666C68] mt-0.5">{receipt.subtitle}</div>
+            )}
+          </div>
+
+          <div>
+            <div className="text-[13px] text-[#666C68]">Transaction Date</div>
+            <div className="text-[14.5px] font-medium text-[#141A16] mt-0.5 uppercase">
+              {receipt.transactionDate}
+            </div>
+          </div>
+
+          <p className="text-[13.5px] text-[#3B423D] leading-relaxed">
+            As a new Payee we may put a security hold on payments to them
+          </p>
+
+          {receipt.sentViaOsko && (
+            <div className="pt-2 flex items-center gap-3">
+              <span className="text-[14px] text-[#1C2B23]">Sent through Osko</span>
+              <OskoLogo />
+            </div>
+          )}
+        </div>
+
+        <div className="pt-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-full py-3 text-sm font-semibold text-white bg-[#EE1C25] hover:bg-[#D4151D] rounded-[4px] cursor-pointer"
+          >
+            Back
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

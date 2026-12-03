@@ -1,0 +1,6 @@
+{
+  "name": "St.George Bank",
+  "description": "St.George Bank mobile and online banking for James Scotman — Quick Balance, Complete Freedom, Transfers & PayID, Digital Card, Cardless Cash, and Branch & ATM Locator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

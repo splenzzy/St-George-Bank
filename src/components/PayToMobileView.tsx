@@ -1,0 +1,312 @@
+import React, { useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { BankAccount } from '../types/banking';
+import { formatCurrency } from '../utils/formatters';
+import { StGeorgeDragonMark } from './StGeorgeBrand';
+
+interface PayToMobileViewProps {
+  customerName: string;
+  accounts: BankAccount[];
+  onCollectPayment: (params: {
+    mobileNumber: string;
+    code: string;
+    amount: number;
+    accountName: string;
+    bsb: string;
+    accountNumber: string;
+  }) => void;
+  onClose: () => void;
+}
+
+export function PayToMobileView({
+  customerName,
+  accounts,
+  onCollectPayment,
+  onClose,
+}: PayToMobileViewProps) {
+  const primary = accounts[0];
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [code, setCode] = useState('');
+  const [amountStr, setAmountStr] = useState('');
+  const [accountName, setAccountName] = useState(customerName);
+  const [bsb, setBsb] = useState(primary?.bsb || '112879');
+  const [accountNumber, setAccountNumber] = useState(primary?.accountNumber || '417277531');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [error, setError] = useState('');
+  const [collectedReceipt, setCollectedReceipt] = useState<{
+    amount: number;
+    bsb: string;
+    accountNumber: string;
+    code: string;
+  } | null>(null);
+
+  const handleUseDemoCode = () => {
+    setMobileNumber('0412 345 678');
+    setCode('849201');
+    setAmountStr('250.00');
+    setAccountName(customerName);
+    setBsb(primary?.bsb || '112879');
+    setAccountNumber(primary?.accountNumber || '417277531');
+    setAcceptedTerms(true);
+    setError('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const amt = parseFloat(amountStr);
+    if (!mobileNumber.trim() || !code.trim()) {
+      setError('Please enter your Mobile Number and Collection Code.');
+      return;
+    }
+    if (!amt || amt <= 0) {
+      setError('Please enter the exact payment amount.');
+      return;
+    }
+    if (!accountName.trim() || bsb.replace(/\D/g, '').length !== 6 || accountNumber.replace(/\D/g, '').length < 5) {
+      setError('Please enter a valid Account Name, 6-digit BSB, and Account Number.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please accept the Terms and Conditions to collect your payment.');
+      return;
+    }
+
+    onCollectPayment({
+      mobileNumber: mobileNumber.trim(),
+      code: code.trim(),
+      amount: amt,
+      accountName: accountName.trim(),
+      bsb: bsb.replace(/\D/g, ''),
+      accountNumber: accountNumber.replace(/\D/g, ''),
+    });
+
+    setCollectedReceipt({
+      amount: amt,
+      bsb: bsb.replace(/\D/g, ''),
+      accountNumber: accountNumber.replace(/\D/g, ''),
+      code: code.trim(),
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white overflow-y-auto">
+      {/* Red St.George Top Header Bar matching images__35__94e3ac94.jpeg */}
+      <header className="bg-[#C8102E] px-4 py-2.5 flex items-center justify-between text-white shrink-0">
+        <div className="flex items-center gap-1.5 select-none">
+          <div className="bg-white/95 rounded p-0.5">
+            <StGeorgeDragonMark className="w-6 h-6" />
+          </div>
+          <div className="flex flex-col leading-none">
+            <span className="font-display font-bold text-[19px] tracking-tight text-white">
+              st.george
+            </span>
+            <svg viewBox="0 0 60 8" className="w-7 h-1.5 -mt-0.5" fill="none" aria-hidden="true">
+              <path d="M2 5.5C15 2.5 36 2 58 3.5" stroke="#FDB913" strokeWidth="3.2" strokeLinecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3 py-1 text-xs font-semibold text-[#C8102E] bg-white hover:bg-[#F7F7F7] rounded-[3px] shadow-xs cursor-pointer"
+        >
+          Close
+        </button>
+      </header>
+
+      {collectedReceipt ? (
+        <div className="p-6 flex flex-col items-center justify-center text-center flex-1">
+          <div className="w-14 h-14 rounded-full bg-[#0C7D26] flex items-center justify-center text-white mb-4">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h3 className="font-display text-xl font-bold text-[#1C2B23]">Payment Collected</h3>
+          <p className="text-sm text-[#5A645F] mt-1">
+            {formatCurrency(collectedReceipt.amount)} has been deposited into your account.
+          </p>
+          <div className="mt-4 w-full max-w-sm bg-[#F6F8F6] border border-[#E2E6E2] rounded-[4px] p-4 text-left text-xs space-y-2">
+            <div className="flex justify-between">
+              <span className="text-[#5A645F]">Collection Code</span>
+              <span className="font-mono-num font-semibold text-[#1C2B23]">{collectedReceipt.code}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#5A645F]">Deposited To</span>
+              <span className="font-mono-num font-semibold text-[#1C2B23]">
+                BSB {collectedReceipt.bsb} · Acc {collectedReceipt.accountNumber}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCollectedReceipt(null);
+              setMobileNumber('');
+              setCode('');
+              setAmountStr('');
+            }}
+            className="mt-6 px-5 py-2.5 text-xs font-semibold text-white bg-[#74B71B] hover:bg-[#65A315] rounded-[4px] cursor-pointer"
+          >
+            Collect Another Payment
+          </button>
+        </div>
+      ) : (
+        <div className="p-5 sm:p-6 max-w-xl mx-auto w-full space-y-5">
+          {/* Pay to mobile wordmark */}
+          <div className="text-center">
+            <div className="inline-flex items-baseline gap-1 select-none">
+              <span className="text-[30px] font-extrabold italic tracking-tight text-[#D71518]">
+                Pay
+              </span>
+              <span className="text-[19px] font-bold italic text-[#8D9390]">to mobile</span>
+            </div>
+            <h2 className="mt-2 text-sm font-bold text-[#1C2B23]">Collect your Payment</h2>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A554F]">
+            <p className="flex-1 min-w-[220px]">
+              To collect your payment, please enter your Mobile Number and Collection Code along with the exact payment amount.
+            </p>
+            <button
+              type="button"
+              onClick={handleUseDemoCode}
+              className="px-2.5 py-1 text-[11px] font-semibold text-[#0A3B23] bg-[#EEF5E6] hover:bg-[#E1EDD3] border border-[#C9DEC0] rounded-[3px] whitespace-nowrap cursor-pointer"
+            >
+              Fill sample code ($250)
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Collection details box */}
+            <fieldset className="border border-[#D8DCD8] rounded-[4px] p-4 space-y-3">
+              <legend className="px-1.5 text-xs font-bold text-[#1C2B23]">Collection details</legend>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  Your Mobile Number <span className="text-[#D71518]">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  placeholder="0412 345 678"
+                  className="sm:col-span-2 px-3 py-2 text-sm border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  Code <span className="text-[#D71518]">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="6-digit code"
+                  className="sm:col-span-2 px-3 py-2 text-sm font-mono-num border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  Amount <span className="text-[#D71518]">*</span>
+                </label>
+                <div className="sm:col-span-2 relative flex items-center">
+                  <span className="mr-1.5 text-sm font-semibold text-[#3B4640]">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amountStr}
+                    onChange={(e) => setAmountStr(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full px-3 py-2 text-sm font-mono-num border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            <p className="text-xs text-[#4A554F]">
+              In order for us to transfer funds to you, please provide your bank account details.
+            </p>
+
+            {/* Account details box */}
+            <fieldset className="border border-[#D8DCD8] rounded-[4px] p-4 space-y-3">
+              <legend className="px-1.5 text-xs font-bold text-[#1C2B23]">Account details</legend>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  Account Name <span className="text-[#D71518]">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  className="sm:col-span-2 px-3 py-2 text-sm border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  BSB <span className="text-[#D71518]">*</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={7}
+                  value={bsb}
+                  onChange={(e) => setBsb(e.target.value)}
+                  className="sm:col-span-2 px-3 py-2 text-sm font-mono-num border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+                <label className="text-xs font-medium text-[#3B4640]">
+                  Account Number <span className="text-[#D71518]">*</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  className="sm:col-span-2 px-3 py-2 text-sm font-mono-num border border-[#CCCCCC] rounded-[2px] focus:outline-none focus:border-[#74B71B]"
+                />
+              </div>
+
+              <p className="text-[11px] text-[#5A645F] leading-snug pt-1">
+                We only use the BSB and account number to process payments. Please make sure the BSB and account numbers you provide us with are correct.
+              </p>
+            </fieldset>
+
+            <label className="flex items-start gap-2 text-xs text-[#3B4640] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 accent-[#74B71B]"
+              />
+              <span>
+                I have read and accept the{' '}
+                <span className="text-[#1A5FB4] underline">Terms and Conditions</span> of obtaining a payment through Pay to Mobile.
+              </span>
+            </label>
+
+            {error && (
+              <div className="p-2.5 bg-[#D71518]/10 border border-[#D71518]/30 rounded text-xs text-[#B01013]">
+                {error}
+              </div>
+            )}
+
+            <div className="flex justify-center pt-1">
+              <button
+                type="submit"
+                className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-b from-[#82C623] to-[#68AA14] hover:from-[#76B61D] hover:to-[#5C9810] rounded-[3px] shadow-xs cursor-pointer"
+              >
+                Collect Payment
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
