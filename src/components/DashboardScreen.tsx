@@ -65,9 +65,9 @@ export function DashboardScreen({
   };
 
   return (
-    <div className="relative flex flex-col min-h-full bg-[#EAEAEA]">
+    <div className="relative flex flex-col h-full min-h-0 bg-[#EAEAEA]">
       {/* Top White App Bar (matches images__31__96b39930.jpeg) */}
-      <header className="bg-white px-3 py-2 flex items-center justify-between border-b border-[#DCDCDC] relative z-30">
+      <header className="shrink-0 bg-white px-3 py-2 flex items-center justify-between border-b border-[#DCDCDC] relative z-30">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -109,7 +109,7 @@ export function DashboardScreen({
 
       {/* Slide-down Side Menu Drawer when red 3-dots is clicked */}
       {menuOpen && (
-        <div className="bg-white border-b border-[#D2D2D2] shadow-md px-4 py-3 z-20 space-y-2">
+        <div className="shrink-0 bg-white border-b border-[#D2D2D2] shadow-md px-4 py-3 z-20 space-y-2">
           <div className="flex items-center justify-between pb-2 border-b border-[#ECECEC]">
             <div className="flex items-center gap-2.5">
               <StGeorgeAppLogo className="w-9 h-9 rounded-lg" />
@@ -189,7 +189,7 @@ export function DashboardScreen({
       )}
 
       {/* Iconic St.George Green Banner ("Hi James" + "Quick Pay" + Star corner + bottom bump tab) */}
-      <div className="relative bg-gradient-to-b from-[#74B71B] to-[#65A613] px-4 py-3.5 shadow-sm z-10">
+      <div className="shrink-0 relative bg-gradient-to-b from-[#74B71B] to-[#65A613] px-4 py-3.5 shadow-sm z-10">
         {/* Red Top-Right Star Corner Ribbon */}
         <button
           type="button"
@@ -231,7 +231,7 @@ export function DashboardScreen({
 
       {/* Expandable Total Cash Summary Bar */}
       {summaryOpen && (
-        <div className="bg-[#F8FBF3] border-b border-[#CFE2B4] px-4 pt-5 pb-3 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="shrink-0 bg-[#F8FBF3] border-b border-[#CFE2B4] px-4 pt-5 pb-3 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="text-[#4B5A42]">Total Portfolio Balance ({accounts.length} accounts)</span>
             <div className="text-[16px] font-bold text-[#1C2B23] tabular-nums mt-0.5">
@@ -248,7 +248,7 @@ export function DashboardScreen({
       )}
 
       {/* Accounts List (exact visual structure of images__31__96b39930.jpeg) */}
-      <div className="flex-1 overflow-y-auto pt-2 pb-2">
+      <div className="flex-1 min-h-0 overflow-y-auto pt-2 pb-2">
         <div className="divide-y divide-[#D4D4D4] border-t border-b border-[#D4D4D4]">
           {accounts.map((account) => {
             const isSelected = account.id === selectedAccountId && activeTab === 'accounts';
@@ -331,7 +331,7 @@ export function DashboardScreen({
       {/* Bottom 5-Tab Navigation Bar (exact match to images__31__96b39930.jpeg) */}
       <nav
         aria-label="Primary banking navigation"
-        className="sticky bottom-0 z-30 bg-gradient-to-b from-[#F5F5F5] to-[#DCDCDC] border-t border-[#C4C4C4] h-[64px] px-1 grid grid-cols-5 items-center"
+        className="shrink-0 relative z-30 bg-gradient-to-b from-[#F5F5F5] to-[#DCDCDC] border-t border-[#C4C4C4] h-[64px] px-1 grid grid-cols-5 items-center"
       >
         {/* 1. Payments (Raised Circular Disc) */}
         <button

@@ -802,12 +802,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#ECEFED] lg:py-6 lg:px-6 flex flex-col">
-      <div className="w-full max-w-[1320px] mx-auto flex-1 flex flex-col lg:grid lg:grid-cols-12 lg:gap-5">
+    <div className="h-dvh w-full bg-[#ECEFED] lg:py-6 lg:px-6 flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1320px] mx-auto flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 items-center">
         {/* LEFT COLUMN: Exact St.George Mobile App Interface (Welcome Quick Balance OR Logged-in Accounts Dashboard) */}
         <section
           aria-label="St.George Bank Primary View"
-          className={`lg:col-span-5 xl:col-span-4 bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex flex-col min-h-screen lg:min-h-[760px] lg:max-h-[860px] ${
+          className={`lg:col-span-5 xl:col-span-4 w-full bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
             mobileSubViewOpen ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -848,13 +848,13 @@ export default function App() {
         {/* RIGHT COLUMN: Live Detail / Interactive Banking Workspace (Visible on Desktop OR when Mobile opens a sub-view) */}
         <section
           aria-label="St.George Banking Workspace"
-          className={`lg:col-span-7 xl:col-span-8 bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex-col min-h-screen lg:min-h-[760px] lg:max-h-[860px] ${
+          className={`lg:col-span-7 xl:col-span-8 w-full bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
             mobileSubViewOpen ? 'flex' : 'hidden lg:flex'
           }`}
         >
           {/* Mobile Back Header when viewing a sub-screen (AccountDetailPanel renders its own Account details header) */}
           {mobileSubViewOpen && !(state.isLoggedIn && desktopRight.kind === 'account') && (
-            <div className="lg:hidden bg-white border-b border-[#DCDCDC] px-3 py-2 flex items-center justify-between sticky top-0 z-30">
+            <div className="lg:hidden shrink-0 bg-white border-b border-[#DCDCDC] px-3 py-2 flex items-center justify-between z-30">
               <button
                 type="button"
                 onClick={() => {
@@ -872,7 +872,9 @@ export default function App() {
             </div>
           )}
 
-          <div className="flex-1 min-h-0 overflow-hidden">{renderRightWorkspaceContent()}</div>
+          <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+            {renderRightWorkspaceContent()}
+          </div>
         </section>
       </div>
 

@@ -26,8 +26,8 @@ export function BranchAtmView({ onOpenCardlessCash }: BranchAtmViewProps) {
     locations.find((l) => l.id === selectedId) || locations[0] || ST_GEORGE_LOCATIONS[0];
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-y-auto">
-      <div className="p-4 border-b border-[#E5E7E5] bg-[#FAFAFA] space-y-3">
+    <div className="flex flex-col h-full min-h-0 bg-white">
+      <div className="shrink-0 p-4 border-b border-[#E5E7E5] bg-[#FAFAFA] space-y-3">
         <div>
           <h2 className="font-display text-lg font-bold text-[#1C2B23]">Branch &amp; ATM Locator</h2>
           <p className="text-xs text-[#5A645F]">
@@ -66,7 +66,7 @@ export function BranchAtmView({ onOpenCardlessCash }: BranchAtmViewProps) {
 
       {/* Selected Location Detail Strip */}
       {activeLocation && (
-        <div className="p-4 bg-[#F5F9F0] border-b border-[#DCE6D0] flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 p-4 bg-[#F5F9F0] border-b border-[#DCE6D0] flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-[#3B6B08]">
               {activeLocation.type} · {activeLocation.distanceKm} km away
@@ -95,7 +95,7 @@ export function BranchAtmView({ onOpenCardlessCash }: BranchAtmViewProps) {
       )}
 
       {/* Locations List */}
-      <div className="divide-y divide-[#ECECEC] flex-1">
+      <div className="divide-y divide-[#ECECEC] flex-1 min-h-0 overflow-y-auto">
         {locations.length === 0 ? (
           <div className="p-8 text-center text-sm text-[#5A645F]">
             No St.George branches or ATMs matched "{query}".

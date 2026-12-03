@@ -102,9 +102,9 @@ export function StatementOfAccountView({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#ECEFED] overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0 bg-[#ECEFED]">
       {/* Toolbar */}
-      <div className="bg-white border-b border-[#DCDCDC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
+      <div className="shrink-0 bg-white border-b border-[#DCDCDC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
         <div className="flex items-center gap-2">
           {onBack && (
             <button
@@ -156,7 +156,7 @@ export function StatementOfAccountView({
       </div>
 
       {/* Official St.George Statement of Account Paper Document (matches images__34__eef5d058.jpeg) */}
-      <div className="p-3 sm:p-6">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
         <div className="bg-white border border-[#D4D4D4] shadow-sm max-w-[780px] mx-auto p-5 sm:p-8 text-[#1A1A1A]">
           {/* Document Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">

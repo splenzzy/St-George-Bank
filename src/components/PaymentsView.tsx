@@ -305,9 +305,9 @@ export function PaymentsView({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-y-auto">
-      {/* Mode Selector */}
-      <div className="p-4 border-b border-[#E5E7E5] bg-[#FAFAFA]">
+    <div className="flex flex-col h-full min-h-0 bg-white">
+      {/* Mode Selector stays static */}
+      <div className="shrink-0 p-4 border-b border-[#E5E7E5] bg-[#FAFAFA]">
         <h2 className="font-display text-lg font-bold text-[#1C2B23]">Transfer &amp; Pay</h2>
         <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-[#E7EAE7] rounded-[4px]">
           <button
@@ -351,6 +351,7 @@ export function PaymentsView({
         </div>
       </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto">
       {/* Saved / Favourite Payees Bar */}
       {payees.length > 0 && (
         <div className="px-4 py-3 border-b border-[#ECECEC] bg-white">
@@ -594,6 +595,7 @@ export function PaymentsView({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

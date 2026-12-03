@@ -169,7 +169,7 @@ export function AccountDetailPanel({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F2F3F2]">
+    <div className="flex flex-col h-full min-h-0 bg-[#F2F3F2]">
       {/* Top Bar matching Screenshot_20261204-003145_Google_35b7bf19.png */}
       <header className="bg-white px-3 py-2.5 flex items-center justify-between border-b border-[#E2E4E2] shrink-0">
         {onBack ? (
@@ -424,7 +424,7 @@ export function AccountDetailPanel({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-3">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
             {/* Scheduled Payments Card */}
             <div className="bg-[#F7F8F7] border border-[#D4D4D4] rounded-[2px] overflow-hidden">
               <div className="px-3.5 py-2.5 flex items-center justify-between">

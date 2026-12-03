@@ -53,27 +53,29 @@ export function WelcomeScreen({
   };
 
   return (
-    <div className="relative flex flex-col min-h-full bg-white overflow-hidden">
-      {/* Top White Header & Welcome Region (matches e84dd93f...png and unnamed_ccb42ea4.webp) */}
-      <div className="relative z-20 bg-white">
-        {/* Top Bar */}
-        <header className="flex items-center justify-between px-4 pt-3 pb-2">
-          <StGeorgeWordmark />
-          <div className="flex items-center gap-1.5">
-            <PWAInstallButton compact />
-            <button
-              type="button"
-              onClick={() => onOpenModal('notifications')}
-              aria-label="Notifications"
-              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-black/5 transition-colors cursor-pointer"
-            >
-              <Bell className="w-5 h-5 text-[#666967] fill-[#666967]" />
-              {unreadCount > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#D71518] ring-2 ring-white" />
-              )}
-            </button>
-          </div>
-        </header>
+    <div className="relative flex flex-col h-full min-h-0 bg-white overflow-hidden">
+      {/* Top Bar stays static */}
+      <header className="shrink-0 bg-white flex items-center justify-between px-4 pt-3 pb-2 relative z-30">
+        <StGeorgeWordmark />
+        <div className="flex items-center gap-1.5">
+          <PWAInstallButton compact />
+          <button
+            type="button"
+            onClick={() => onOpenModal('notifications')}
+            aria-label="Notifications"
+            className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-black/5 transition-colors cursor-pointer"
+          >
+            <Bell className="w-5 h-5 text-[#666967] fill-[#666967]" />
+            {unreadCount > 0 && (
+              <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-[#D71518] ring-2 ring-white" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+        {/* Top White Welcome Region (matches e84dd93f...png and unnamed_ccb42ea4.webp) */}
+        <div className="relative z-20 bg-white shrink-0">
 
         {/* Welcome Greeting + Travel Promo + Profile Avatar */}
         <div className="px-4 pt-2 pb-4 flex items-start justify-between gap-3">
@@ -304,6 +306,7 @@ export function WelcomeScreen({
               <span>Log on</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
+          </div>
           </div>
         </div>
       </div>

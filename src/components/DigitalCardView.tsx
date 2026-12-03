@@ -45,9 +45,9 @@ export function DigitalCardView({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F7F8F7] overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0 bg-[#F7F8F7]">
       {/* Header matching images__40__7b7f7941.jpeg */}
-      <header className="bg-white px-4 py-3 border-b border-[#E5E7E5] flex items-center justify-between sticky top-0 z-10">
+      <header className="shrink-0 bg-white px-4 py-3 border-b border-[#E5E7E5] flex items-center justify-between z-10">
         <div className="flex items-center gap-2.5">
           {onBack && (
             <button
@@ -72,6 +72,7 @@ export function DigitalCardView({
         </button>
       </header>
 
+      <div className="flex-1 min-h-0 overflow-y-auto">
       <div className="p-4 sm:p-5 space-y-4 max-w-xl mx-auto w-full">
         {/* Vibrant Red St.George Visa Card matching images__40__7b7f7941.jpeg */}
         <div className="bg-white border border-[#E5E7E5] rounded-[4px] p-4 sm:p-5 shadow-xs">
@@ -277,6 +278,7 @@ export function DigitalCardView({
             />
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

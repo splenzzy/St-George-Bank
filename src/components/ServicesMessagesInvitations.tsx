@@ -30,8 +30,8 @@ export function MessagesView({
   const unread = messages.filter((m) => m.unread).length;
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-y-auto">
-      <div className="p-4 border-b border-[#E5E7E5] bg-[#FAFAFA] flex items-center justify-between">
+    <div className="flex flex-col h-full min-h-0 bg-white">
+      <div className="shrink-0 p-4 border-b border-[#E5E7E5] bg-[#FAFAFA] flex items-center justify-between">
         <div>
           <h2 className="font-display text-lg font-bold text-[#1C2B23]">Messages</h2>
           <p className="text-xs text-[#5A645F]">
@@ -49,7 +49,7 @@ export function MessagesView({
         )}
       </div>
 
-      <div className="divide-y divide-[#ECECEC]">
+      <div className="divide-y divide-[#ECECEC] flex-1 min-h-0 overflow-y-auto">
         {messages.map((msg) => (
           <button
             key={msg.id}

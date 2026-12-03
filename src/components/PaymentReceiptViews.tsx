@@ -74,8 +74,9 @@ export function PaymentSentScreen({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white justify-between">
-      <div className="p-6 sm:p-8 max-w-md mx-auto w-full flex-1 flex flex-col justify-center">
+    <div className="flex flex-col h-full min-h-0 bg-white justify-between">
+      <div className="p-6 sm:p-8 max-w-md mx-auto w-full flex-1 min-h-0 overflow-y-auto flex flex-col">
+        <div className="my-auto">
         {/* Green Circle Checkmark matching images__37__0ec751bd.jpeg */}
         <div className="w-16 h-16 rounded-full bg-[#0C7D26] flex items-center justify-center text-white mb-6">
           <Check className="w-9 h-9 stroke-[2.5]" />
@@ -132,10 +133,11 @@ export function PaymentSentScreen({
             </span>
           </button>
         </div>
+        </div>
       </div>
 
       {/* Full-width red Done CTA matching images__37__0ec751bd.jpeg */}
-      <div className="p-4 pt-2 bg-white">
+      <div className="shrink-0 p-4 pt-2 bg-white border-t border-[#F0F0F0]">
         <button
           type="button"
           onClick={onDone}
@@ -159,8 +161,8 @@ export function PaymentDetailsScreen({
 
   if (isIncoming) {
     return (
-      <div className="flex flex-col h-full bg-[#F9F9F8] overflow-y-auto">
-        <div className="flex-1 flex flex-col justify-between p-6 sm:p-8 max-w-md mx-auto w-full">
+      <div className="flex flex-col h-full min-h-0 bg-[#F9F9F8]">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-md mx-auto w-full">
           <div>
             {/* Green Circle Checkmark matching incoming receipt */}
             <div className="w-16 h-16 rounded-full bg-[#107B27] flex items-center justify-center text-white mt-2">
@@ -199,31 +201,33 @@ export function PaymentDetailsScreen({
             </div>
           </div>
 
-          <div className="pt-12 space-y-6">
+          <div className="pt-8">
             {receipt.sentViaOsko && (
               <div className="flex items-center gap-3">
                 <span className="text-[15px] text-[#1C2B23]">Received through</span>
                 <OskoLogo />
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={onBack}
-              className="w-full py-3.5 text-[15px] font-medium text-white bg-[#DF1B22] hover:bg-[#C6161C] rounded-[4px] transition-colors cursor-pointer"
-            >
-              Back
-            </button>
           </div>
+        </div>
+
+        <div className="shrink-0 p-6 pt-3 max-w-md mx-auto w-full bg-[#F9F9F8]">
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-full py-3.5 text-[15px] font-medium text-white bg-[#DF1B22] hover:bg-[#C6161C] rounded-[4px] transition-colors cursor-pointer"
+          >
+            Back
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0 bg-white">
       {/* Header matching images__1__571fa68e.png */}
-      <header className="px-4 py-3 flex items-center justify-between border-b border-[#ECECEC]">
+      <header className="shrink-0 px-4 py-3 flex items-center justify-between border-b border-[#ECECEC]">
         <button
           type="button"
           onClick={onBack}
@@ -236,7 +240,7 @@ export function PaymentDetailsScreen({
         <div className="w-10" />
       </header>
 
-      <div className="p-6 max-w-md mx-auto w-full space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto p-6 max-w-md mx-auto w-full space-y-5">
         {/* Green Circle Checkmark */}
         <div className="w-14 h-14 rounded-full bg-[#0C7D26] flex items-center justify-center text-white">
           <Check className="w-8 h-8 stroke-[2.5]" />

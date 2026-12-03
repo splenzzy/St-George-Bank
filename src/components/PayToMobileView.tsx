@@ -99,7 +99,7 @@ export function PayToMobileView({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0 bg-white">
       {/* Red St.George Top Header Bar matching images__35__94e3ac94.jpeg */}
       <header className="bg-[#C8102E] px-4 py-2.5 flex items-center justify-between text-white shrink-0">
         <div className="flex items-center gap-1.5 select-none">
@@ -186,6 +186,7 @@ export function PayToMobileView({
           </div>
         </div>
       ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="p-5 sm:p-6 max-w-xl mx-auto w-full space-y-5">
           {/* Pay to mobile wordmark */}
           <div className="text-center">
@@ -340,6 +341,7 @@ export function PayToMobileView({
               </button>
             </div>
           </form>
+        </div>
         </div>
       )}
     </div>
