@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { BankAccount } from '../types/banking';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, formatTimestampNow } from '../utils/formatters';
+import { PaymentDetailsScreen } from './PaymentReceiptViews';
 import { StGeorgeDragonMark } from './StGeorgeBrand';
 
 interface PayToMobileViewProps {
@@ -38,7 +39,11 @@ export function PayToMobileView({
     bsb: string;
     accountNumber: string;
     code: string;
+    mobileNumber: string;
+    receiptNo: string;
+    transactionDate: string;
   } | null>(null);
+  const [showFullReceipt, setShowFullReceipt] = useState(false);
 
   const handleUseDemoCode = () => {
     setMobileNumber('0412 345 678');
@@ -81,11 +86,15 @@ export function PayToMobileView({
       accountNumber: accountNumber.replace(/\D/g, ''),
     });
 
+    const generatedReceiptNo = `644231${Math.floor(1000000 + Math.random() * 9000000)}`;
     setCollectedReceipt({
       amount: amt,
       bsb: bsb.replace(/\D/g, ''),
       accountNumber: accountNumber.replace(/\D/g, ''),
       code: code.trim(),
+      mobileNumber: mobileNumber.trim(),
+      receiptNo: generatedReceiptNo,
+      transactionDate: formatTimestampNow(),
     });
   };
 
@@ -116,7 +125,23 @@ export function PayToMobileView({
         </button>
       </header>
 
-      {collectedReceipt ? (
+      {collectedReceipt && showFullReceipt ? (
+        <div className="flex-1 min-h-0">
+          <PaymentDetailsScreen
+            receipt={{
+              direction: 'incoming',
+              recipientName: `Pay to Mobile (${collectedReceipt.mobileNumber})`,
+              amount: collectedReceipt.amount,
+              receiptNo: collectedReceipt.receiptNo,
+              paymentDetailsId: `PTM-${collectedReceipt.code}`,
+              transactionDate: collectedReceipt.transactionDate,
+              sentViaOsko: true,
+              subtitle: `Collection Code ${collectedReceipt.code} · BSB ${collectedReceipt.bsb}`,
+            }}
+            onBack={() => setShowFullReceipt(false)}
+          />
+        </div>
+      ) : collectedReceipt ? (
         <div className="p-6 flex flex-col items-center justify-center text-center flex-1">
           <div className="w-14 h-14 rounded-full bg-[#0C7D26] flex items-center justify-center text-white mb-4">
             <CheckCircle2 className="w-8 h-8" />
@@ -137,18 +162,28 @@ export function PayToMobileView({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setCollectedReceipt(null);
-              setMobileNumber('');
-              setCode('');
-              setAmountStr('');
-            }}
-            className="mt-6 px-5 py-2.5 text-xs font-semibold text-white bg-[#74B71B] hover:bg-[#65A315] rounded-[4px] cursor-pointer"
-          >
-            Collect Another Payment
-          </button>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowFullReceipt(true)}
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#DF1B22] hover:bg-[#C6161C] rounded-[4px] cursor-pointer"
+            >
+              View Receipt
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCollectedReceipt(null);
+                setShowFullReceipt(false);
+                setMobileNumber('');
+                setCode('');
+                setAmountStr('');
+              }}
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#74B71B] hover:bg-[#65A315] rounded-[4px] cursor-pointer"
+            >
+              Collect Another Payment
+            </button>
+          </div>
         </div>
       ) : (
         <div className="p-5 sm:p-6 max-w-xl mx-auto w-full space-y-5">

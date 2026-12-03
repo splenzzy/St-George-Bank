@@ -82,6 +82,8 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Salary',
       amount: 3250.00,
       reference: 'PAY-DEC-01',
+      receiptNo: '6442314604189',
+      sentViaOsko: true,
     },
     {
       id: 'tx-103',
@@ -92,6 +94,7 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Utilities',
       amount: -184.25,
       reference: 'CRN 99410283',
+      sentViaOsko: false,
     },
     {
       id: 'tx-104',
@@ -102,6 +105,7 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Dining',
       amount: -13.20,
       reference: 'TAP-8812',
+      sentViaOsko: false,
     },
     {
       id: 'tx-105',
@@ -112,6 +116,7 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Transfer',
       amount: -500.00,
       reference: 'SAVINGS-NOV',
+      sentViaOsko: false,
     },
     {
       id: 'tx-201',
@@ -122,6 +127,8 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Interest',
       amount: 13.68,
       reference: 'INT-NOV-26',
+      receiptNo: '6442314603902',
+      sentViaOsko: false,
     },
     {
       id: 'tx-202',
@@ -132,6 +139,8 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Transfer',
       amount: 500.00,
       reference: 'SAVINGS-NOV',
+      receiptNo: '6442314603841',
+      sentViaOsko: false,
     },
     {
       id: 'tx-301',
@@ -142,6 +151,7 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Shopping',
       amount: -18.40,
       reference: 'OPAL-774',
+      sentViaOsko: false,
     },
     {
       id: 'tx-401',
@@ -152,6 +162,8 @@ export const INITIAL_BANKING_STATE: BankingState = {
       category: 'Interest',
       amount: 50.92,
       reference: 'INT-MAXI',
+      receiptNo: '6442314603715',
+      sentViaOsko: false,
     },
   ],
   payees: [

@@ -3,6 +3,7 @@ import { Check, Menu, Plus, Share2 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 
 export interface PaymentReceiptData {
+  direction?: 'incoming' | 'outgoing';
   recipientName: string;
   amount: number;
   receiptNo: string;
@@ -18,9 +19,27 @@ export function OskoLogo() {
     <span className="inline-flex items-center gap-1.5 select-none">
       <span className="text-[19px] font-medium tracking-tight text-[#1A1D1B]">Osko</span>
       <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="11" stroke="#1A1D1B" strokeWidth="2.2" strokeDasharray="52 10" />
-        <circle cx="14" cy="14" r="6" stroke="#1A1D1B" strokeWidth="2.2" strokeDasharray="28 8" />
-        <circle cx="14" cy="14" r="1.8" fill="#1A1D1B" />
+        <g transform="rotate(-50 14 14)">
+          <circle
+            cx="14"
+            cy="14"
+            r="10.5"
+            stroke="#1A1D1B"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeDasharray="51 16"
+          />
+          <circle
+            cx="14"
+            cy="14"
+            r="5.8"
+            stroke="#1A1D1B"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeDasharray="27 10"
+          />
+        </g>
+        <circle cx="14" cy="14" r="2.1" fill="#1A1D1B" />
       </svg>
     </span>
   );
@@ -136,6 +155,71 @@ export function PaymentDetailsScreen({
   receipt: PaymentReceiptData;
   onBack: () => void;
 }) {
+  const isIncoming = receipt.direction === 'incoming';
+
+  if (isIncoming) {
+    return (
+      <div className="flex flex-col h-full bg-[#F9F9F8] overflow-y-auto">
+        <div className="flex-1 flex flex-col justify-between p-6 sm:p-8 max-w-md mx-auto w-full">
+          <div>
+            {/* Green Circle Checkmark matching incoming receipt */}
+            <div className="w-16 h-16 rounded-full bg-[#107B27] flex items-center justify-center text-white mt-2">
+              <Check className="w-8 h-8 stroke-[2.5]" />
+            </div>
+
+            <div className="mt-6">
+              <h3 className="font-display text-[26px] sm:text-[28px] font-bold text-[#141A16] leading-[1.18] tracking-[-0.015em]">
+                Received <span className="tabular-nums">{formatCurrency(receipt.amount)}</span> from{' '}
+                {receipt.recipientName}
+              </h3>
+              <div className="mt-4 text-[14px] text-[#5B605D] font-mono-num tracking-[0.01em]">
+                Receipt no: {receipt.receiptNo}
+              </div>
+            </div>
+
+            <hr className="border-[#E0E2E0] my-6" />
+
+            <div className="space-y-5">
+              <div>
+                <div className="text-[13.5px] text-[#666C68]">Received from</div>
+                <div className="text-[15.5px] font-medium text-[#141A16] mt-1">
+                  {receipt.recipientName}
+                </div>
+                {receipt.subtitle && (
+                  <div className="text-[13.5px] text-[#5B605D] mt-1">{receipt.subtitle}</div>
+                )}
+              </div>
+
+              <div>
+                <div className="text-[13.5px] text-[#666C68]">Transaction Date</div>
+                <div className="text-[15px] font-medium text-[#141A16] mt-1 uppercase tracking-[0.01em]">
+                  {receipt.transactionDate}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-12 space-y-6">
+            {receipt.sentViaOsko && (
+              <div className="flex items-center gap-3">
+                <span className="text-[15px] text-[#1C2B23]">Received through</span>
+                <OskoLogo />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-full py-3.5 text-[15px] font-medium text-white bg-[#DF1B22] hover:bg-[#C6161C] rounded-[4px] transition-colors cursor-pointer"
+            >
+              Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full bg-white overflow-y-auto">
       {/* Header matching images__1__571fa68e.png */}

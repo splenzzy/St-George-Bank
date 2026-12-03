@@ -247,7 +247,7 @@ export default function App() {
             reference: `PTM-${code}`,
             receiptNo: `644231${Math.floor(1000000 + Math.random() * 9000000)}`,
             sentViaOsko: true,
-            recipientName: accountName,
+            recipientName: `Pay to Mobile (${mobileNumber})`,
           },
           ...prev.transactions,
         ],
@@ -790,6 +790,13 @@ export default function App() {
         account={selectedAccount}
         transactions={state.transactions}
         onPayFromAccount={handlePayFromAccount}
+        onOpenDigitalCard={() => handleOpenToolWhileLoggedIn('digital-card')}
+        onOpenQuickBalanceSetup={() => handleOpenToolWhileLoggedIn('profile')}
+        onBack={() => {
+          setMobileSubViewOpen(false);
+          setWelcomeTool(null);
+          setActiveTab('accounts');
+        }}
       />
     );
   };
@@ -845,8 +852,8 @@ export default function App() {
             mobileSubViewOpen ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {/* Mobile Back Header when viewing a sub-screen */}
-          {mobileSubViewOpen && (
+          {/* Mobile Back Header when viewing a sub-screen (AccountDetailPanel renders its own Account details header) */}
+          {mobileSubViewOpen && !(state.isLoggedIn && desktopRight.kind === 'account') && (
             <div className="lg:hidden bg-white border-b border-[#DCDCDC] px-3 py-2 flex items-center justify-between sticky top-0 z-30">
               <button
                 type="button"
