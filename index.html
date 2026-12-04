@@ -25,14 +25,14 @@
         try {
           var mode = localStorage.getItem('stgeorge_theme_mode');
           if (!mode) {
-            var raw = localStorage.getItem('stgeorge_james_scotman_v2');
+            var raw = localStorage.getItem('stgeorge_james_scotman_v3') || localStorage.getItem('stgeorge_james_scotman_v2');
             if (raw) {
               var parsed = JSON.parse(raw);
               if (parsed && parsed.themeMode) mode = parsed.themeMode;
             }
           }
-          if (!mode && window.name && window.name.indexOf('SG_BANK_STATE_V2:') === 0) {
-            var winParsed = JSON.parse(window.name.slice('SG_BANK_STATE_V2:'.length));
+          if (!mode && window.name && window.name.indexOf('SG_BANK_STATE_V3:') === 0) {
+            var winParsed = JSON.parse(window.name.slice('SG_BANK_STATE_V3:'.length));
             if (winParsed && winParsed.themeMode) mode = winParsed.themeMode;
           }
           var isDark =

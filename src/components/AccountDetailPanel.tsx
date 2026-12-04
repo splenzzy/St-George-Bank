@@ -43,10 +43,18 @@ interface AccountDetailPanelProps {
 function getDateGroupLabel(dateStr: string): string {
   if (dateStr === 'Just now' || dateStr.startsWith('Today')) return 'Thu 03 Dec 2026';
   if (dateStr.startsWith('Yesterday')) return 'Wed 02 Dec 2026';
-  if (dateStr.includes('01 Dec')) return 'Tue 01 Dec 2026';
-  if (dateStr.includes('30 Nov')) return 'Mon 30 Nov 2026';
-  if (dateStr.includes('29 Nov')) return 'Sun 29 Nov 2026';
-  if (dateStr.includes('28 Nov')) return 'Sat 28 Nov 2026';
+  const match = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+  if (match) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const monthIdx = months.findIndex((m) => m.toLowerCase() === match[2].toLowerCase());
+    if (monthIdx >= 0) {
+      const dt = new Date(Number(match[3]), monthIdx, Number(match[1]));
+      if (!Number.isNaN(dt.getTime())) {
+        return `${days[dt.getDay()]} ${String(Number(match[1])).padStart(2, '0')} ${months[monthIdx]} ${match[3]}`;
+      }
+    }
+  }
   return dateStr;
 }
 

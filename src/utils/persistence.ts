@@ -1,13 +1,13 @@
 import { INITIAL_BANKING_STATE } from '../data/initialBankingData';
 import { BankingState } from '../types/banking';
 
-export const STORAGE_KEY = 'stgeorge_james_scotman_v2';
+export const STORAGE_KEY = 'stgeorge_james_scotman_v3';
 export const THEME_STORAGE_KEY = 'stgeorge_theme_mode';
-const LEGACY_STORAGE_KEYS = ['stgeorge_james_scotman_v1'];
-const WINDOW_NAME_PREFIX = 'SG_BANK_STATE_V2:';
+const LEGACY_STORAGE_KEYS: string[] = [];
+const WINDOW_NAME_PREFIX = 'SG_BANK_STATE_V3:';
 const IDB_NAME = 'stgeorge-bank-persistence';
 const IDB_STORE = 'banking_state';
-const IDB_KEY = 'primary';
+const IDB_KEY = 'primary_v3';
 
 function mergeWithInitialState(parsed: unknown): BankingState | null {
   if (!parsed || typeof parsed !== 'object') return null;
@@ -112,7 +112,13 @@ export function loadInitialBankingStateSync(): {
     return { state: fromWindow, fromStorage: true };
   }
 
-  return { state: INITIAL_BANKING_STATE, fromStorage: false };
+  return {
+    state: {
+      ...INITIAL_BANKING_STATE,
+      themeMode: readSavedThemeFallback(),
+    },
+    fromStorage: false,
+  };
 }
 
 function openPersistenceDb(): Promise<IDBDatabase> {
