@@ -15,6 +15,7 @@ import {
 import { AccountDetailPanel } from './components/AccountDetailPanel';
 import { BranchAtmView } from './components/BranchAtmView';
 import { CardlessCashView } from './components/CardlessCashView';
+import { ConnectionErrorPage } from './components/ConnectionErrorPage';
 import { DashboardScreen } from './components/DashboardScreen';
 import { DigitalCardView } from './components/DigitalCardView';
 import { PaymentsView } from './components/PaymentsView';
@@ -32,6 +33,7 @@ import { SupportChatView } from './components/SupportChatView';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useActionFeedback } from './hooks/useActionFeedback';
 import { useBackHandler } from './hooks/useNavigationHistory';
+import { useConnectionGuard } from './hooks/usePWAInstall';
 import { useSyncDocumentTheme } from './hooks/useTheme';
 import { INITIAL_BANKING_STATE } from './data/initialBankingData';
 import {
@@ -95,9 +97,13 @@ export default function App() {
   const [mobileSubViewOpen, setMobileSubViewOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [desktopLoggingOn, setDesktopLoggingOn] = useState(false);
-  const { notifySuccess, notifyLoading } = useActionFeedback();
+  const { notifySuccess, notifyError, notifyLoading } = useActionFeedback();
 
   useSyncDocumentTheme(state.themeMode || 'light');
+
+  const { isOnline, isChecking, retryFeedback, checkConnection } = useConnectionGuard(() => {
+    notifySuccess('Internet connection restored. Welcome back.');
+  });
 
   useEffect(() => {
     if (initialLoadRef.current?.fromStorage) {
@@ -958,6 +964,22 @@ export default function App() {
       />
     );
   };
+
+  if (!isOnline) {
+    return (
+      <ConnectionErrorPage
+        isChecking={isChecking}
+        retryFeedback={retryFeedback}
+        onRetry={() => {
+          void checkConnection(true).then((connected) => {
+            if (!connected) {
+              notifyError('Still no internet connection. Please check your Wi-Fi or mobile data.');
+            }
+          });
+        }}
+      />
+    );
+  }
 
   return (
     <div className="h-dvh w-full bg-[#ECEFED] dark:bg-[#0B110E] lg:py-6 lg:px-6 flex flex-col overflow-hidden">
