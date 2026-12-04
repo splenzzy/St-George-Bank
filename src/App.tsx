@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
   ChevronRight,
   CreditCard,
+  Loader2,
   Lock,
   MapPin,
   Plane,
@@ -27,7 +28,9 @@ import { SplashScreen } from './components/SplashScreen';
 import { StatementOfAccountView } from './components/StatementOfAccountView';
 import { StGeorgeAppLogo } from './components/StGeorgeBrand';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { useActionFeedback } from './hooks/useActionFeedback';
 import { useBackHandler } from './hooks/useNavigationHistory';
+import { useSyncDocumentTheme } from './hooks/useTheme';
 import { INITIAL_BANKING_STATE } from './data/initialBankingData';
 import {
   ActiveTab,
@@ -45,7 +48,12 @@ import {
   generateDynamicCvv,
 } from './utils/formatters';
 
-const STORAGE_KEY = 'stgeorge_james_scotman_v2';
+import {
+  loadBankingStateFromIndexedDB,
+  loadInitialBankingStateSync,
+  saveBankingStateSync,
+  saveBankingStateToIndexedDB,
+} from './utils/persistence';
 
 type DesktopRightMode =
   | { kind: 'account'; accountId: string }
@@ -53,35 +61,84 @@ type DesktopRightMode =
   | { kind: 'tool'; tool: Exclude<WelcomeToolModal, null> };
 
 export default function App() {
-  const [state, setState] = useState<BankingState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved) as BankingState;
-      }
-    } catch {
-      // ignore storage parse error
-    }
-    return INITIAL_BANKING_STATE;
-  });
+  const initialLoadRef = useRef<{ state: BankingState; fromStorage: boolean } | null>(null);
+  if (!initialLoadRef.current) {
+    initialLoadRef.current = loadInitialBankingStateSync();
+  }
+
+  const [state, setRawState] = useState<BankingState>(initialLoadRef.current.state);
+  const latestStateRef = useRef<BankingState>(state);
+  latestStateRef.current = state;
+  const hasMutatedRef = useRef(false);
+
+  const setState = useCallback((updater: React.SetStateAction<BankingState>) => {
+    hasMutatedRef.current = true;
+    setRawState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      latestStateRef.current = next;
+      saveBankingStateSync(next);
+      void saveBankingStateToIndexedDB(next);
+      return next;
+    });
+  }, []);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('accounts');
   const [welcomeTool, setWelcomeTool] = useState<WelcomeToolModal>(null);
   const [payFromAccountId, setPayFromAccountId] = useState<string | undefined>(undefined);
   const [desktopRight, setDesktopRight] = useState<DesktopRightMode>({
     kind: 'account',
-    accountId: INITIAL_BANKING_STATE.selectedAccountId,
+    accountId: initialLoadRef.current.state.selectedAccountId,
   });
   const [mobileSubViewOpen, setMobileSubViewOpen] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [desktopLoggingOn, setDesktopLoggingOn] = useState(false);
+  const { notifySuccess, notifyLoading } = useActionFeedback();
+
+  useSyncDocumentTheme(state.themeMode || 'light');
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota errors
+    if (initialLoadRef.current?.fromStorage) {
+      saveBankingStateSync(latestStateRef.current);
+      void saveBankingStateToIndexedDB(latestStateRef.current);
+      return;
     }
-  }, [state]);
+
+    let cancelled = false;
+    void loadBankingStateFromIndexedDB().then((idbState) => {
+      if (cancelled || hasMutatedRef.current) return;
+      if (idbState) {
+        latestStateRef.current = idbState;
+        setRawState(idbState);
+        saveBankingStateSync(idbState);
+      } else {
+        saveBankingStateSync(latestStateRef.current);
+        void saveBankingStateToIndexedDB(latestStateRef.current);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const flushState = () => {
+      saveBankingStateSync(latestStateRef.current);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushState();
+      }
+    };
+    window.addEventListener('pagehide', flushState);
+    window.addEventListener('beforeunload', flushState);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushState);
+      window.removeEventListener('beforeunload', flushState);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   const unreadCount = state.messages.filter((m) => m.unread).length;
   const selectedAccount =
@@ -115,6 +172,20 @@ export default function App() {
     setWelcomeTool(null);
     setDesktopRight({ kind: 'account', accountId: accId });
     setMobileSubViewOpen(Boolean(targetAccountId));
+  };
+
+  const handleDesktopLogOn = (nextTab?: ActiveTab) => {
+    if (desktopLoggingOn) return;
+    setDesktopLoggingOn(true);
+    notifyLoading('Signing in securely...');
+    window.setTimeout(() => {
+      handleLogOn();
+      if (nextTab) {
+        handleChangeTab(nextTab);
+      }
+      setDesktopLoggingOn(false);
+      notifySuccess(`Signed in as ${state.customerName}.`);
+    }, 380);
   };
 
   const handleLogout = () => {
@@ -574,29 +645,29 @@ export default function App() {
       }
       if (tool === 'travel-offer') {
         return (
-          <div className="p-6 space-y-4 bg-white h-full overflow-y-auto">
+          <div className="p-6 space-y-4 bg-white dark:bg-[#131C17] h-full overflow-y-auto">
             <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0A3B23]">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0A3B23] dark:text-[#89CF29]">
                 <Plane className="w-4 h-4 text-[#68AA14]" />
                 <span>St.George Travel Offer</span>
               </div>
               <button
                 type="button"
                 onClick={handleCloseWelcomeTool}
-                className="p-1.5 rounded-full hover:bg-black/5 text-[#5A645F] cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5A645F] dark:text-[#9AA8A0] cursor-pointer"
                 aria-label="Close offer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <h2 className="font-display text-2xl font-bold text-[#1C2B23]">
+            <h2 className="font-display text-2xl font-bold text-[#1C2B23] dark:text-[#ECF1ED]">
               Travelling? $50 on us + win a $10k holiday.
             </h2>
-            <p className="text-sm text-[#4A554F] leading-relaxed">
+            <p className="text-sm text-[#4A554F] dark:text-[#A4B2AA] leading-relaxed">
               Apply for a new eligible St.George Amplify Signature, Amplify Platinum, or Vertigo Credit Card and spend $500 overseas within 90 days to receive $50 cashback plus automatic entry into the $10,000 holiday prize draw.
             </p>
-            <div className="p-4 bg-[#F7FBF1] border border-[#DCE6D0] rounded-[4px] space-y-2 text-xs text-[#2C3832]">
-              <div className="font-semibold text-[#1C2B23]">Key Highlights for {state.customerName}</div>
+            <div className="p-4 bg-[#F7FBF1] dark:bg-[#18261C] border border-[#DCE6D0] dark:border-[#2C4233] rounded-[4px] space-y-2 text-xs text-[#2C3832] dark:text-[#C5D1C9]">
+              <div className="font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">Key Highlights for {state.customerName}</div>
               <p>· Zero St.George international transaction fees on eligible Amplify Signature cards</p>
               <p>· Complimentary overseas travel insurance when you pay for return flights on card</p>
               <p>· Instant Digital Card access in Apple Pay &amp; Google Wallet upon approval</p>
@@ -604,18 +675,19 @@ export default function App() {
             <div className="pt-2 flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  handleLogOn();
-                  handleChangeTab('invitations');
-                }}
-                className="px-5 py-2.5 text-sm font-semibold text-white bg-[#D71518] hover:bg-[#B01013] rounded-[4px] cursor-pointer"
+                disabled={desktopLoggingOn}
+                onClick={() => handleDesktopLogOn('invitations')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#D71518] hover:bg-[#B01013] disabled:opacity-60 rounded-[4px] cursor-pointer disabled:cursor-not-allowed"
               >
-                Continue as {state.customerName}
+                {desktopLoggingOn && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  {desktopLoggingOn ? 'Signing in...' : `Continue as ${state.customerName}`}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={handleCloseWelcomeTool}
-                className="px-4 py-2.5 text-sm font-medium text-[#1C2B23] bg-[#EFEFEF] hover:bg-[#E2E2E2] rounded-[4px] cursor-pointer"
+                className="px-4 py-2.5 text-sm font-medium text-[#1C2B23] dark:text-[#ECF1ED] bg-[#EFEFEF] dark:bg-[#233229] hover:bg-[#E2E2E2] dark:hover:bg-[#2C3F34] rounded-[4px] cursor-pointer"
               >
                 Back
               </button>
@@ -629,16 +701,16 @@ export default function App() {
     if (!state.isLoggedIn) {
       const primary = state.accounts[0];
       return (
-        <div className="p-6 lg:p-8 flex flex-col justify-between h-full bg-white">
+        <div className="p-6 lg:p-8 flex flex-col justify-between h-full bg-white dark:bg-[#131C17]">
           <div className="space-y-6">
-            <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#ECECEC]">
+            <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#ECECEC] dark:border-[#24332B]">
               <div className="flex items-center gap-3.5">
                 <StGeorgeAppLogo className="w-12 h-12 rounded-xl shadow-xs" />
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#1C2B23]">
+                  <h2 className="font-display text-xl font-bold text-[#1C2B23] dark:text-[#ECF1ED]">
                     St.George Mobile &amp; Online Banking
                   </h2>
-                  <p className="text-xs text-[#5A645F] mt-0.5">
+                  <p className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-0.5">
                     {state.customerName} · BSB {formatBsb(primary.bsb)} · Account {primary.accountNumber}
                   </p>
                 </div>
@@ -647,11 +719,16 @@ export default function App() {
                 <PWAInstallButton />
                 <button
                   type="button"
-                  onClick={() => handleLogOn()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0A3B23] hover:bg-[#072B19] rounded-[4px] transition-colors cursor-pointer whitespace-nowrap"
+                  disabled={desktopLoggingOn}
+                  onClick={() => handleDesktopLogOn()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0A3B23] hover:bg-[#072B19] disabled:opacity-60 rounded-[4px] transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                 >
-                  <Lock className="w-4 h-4 text-[#89CF29]" />
-                  <span>Log on</span>
+                  {desktopLoggingOn ? (
+                    <Loader2 className="w-4 h-4 text-[#89CF29] animate-spin" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-[#89CF29]" />
+                  )}
+                  <span>{desktopLoggingOn ? 'Logging on...' : 'Log on'}</span>
                 </button>
               </div>
             </div>
@@ -660,16 +737,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenWelcomeModal('transfer')}
-                className="p-4 border border-[#E2E6E2] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] transition-all cursor-pointer group"
+                className="p-4 border border-[#E2E6E2] dark:border-[#26352C] dark:bg-[#17221C] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] dark:hover:bg-[#1D2C23] transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="w-8 h-8 rounded-full border-2 border-[#1C2B23] flex items-center justify-center text-sm font-bold text-[#1C2B23]">
+                  <span className="w-8 h-8 rounded-full border-2 border-[#1C2B23] dark:border-[#ECF1ED] flex items-center justify-center text-sm font-bold text-[#1C2B23] dark:text-[#ECF1ED]">
                     $
                   </span>
-                  <ChevronRight className="w-4 h-4 text-[#757D78] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-[#757D78] dark:text-[#8A9890] group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <div className="mt-3 font-semibold text-sm text-[#1C2B23]">Transfer &amp; pay</div>
-                <div className="text-xs text-[#5A645F] mt-1">
+                <div className="mt-3 font-semibold text-sm text-[#1C2B23] dark:text-[#ECF1ED]">Transfer &amp; pay</div>
+                <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-1">
                   Instant Osko PayID, BSB &amp; Account transfers, and BPAY bill payments.
                 </div>
               </button>
@@ -677,14 +754,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenWelcomeModal('digital-card')}
-                className="p-4 border border-[#E2E6E2] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] transition-all cursor-pointer group"
+                className="p-4 border border-[#E2E6E2] dark:border-[#26352C] dark:bg-[#17221C] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] dark:hover:bg-[#1D2C23] transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
-                  <CreditCard className="w-7 h-7 text-[#0A3B23]" />
-                  <ChevronRight className="w-4 h-4 text-[#757D78] group-hover:translate-x-0.5 transition-transform" />
+                  <CreditCard className="w-7 h-7 text-[#0A3B23] dark:text-[#89CF29]" />
+                  <ChevronRight className="w-4 h-4 text-[#757D78] dark:text-[#8A9890] group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <div className="mt-3 font-semibold text-sm text-[#1C2B23]">Digital Card</div>
-                <div className="text-xs text-[#5A645F] mt-1">
+                <div className="mt-3 font-semibold text-sm text-[#1C2B23] dark:text-[#ECF1ED]">Digital Card</div>
+                <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-1">
                   View card number, refreshing dynamic CVV, and temporary card lock controls.
                 </div>
               </button>
@@ -692,14 +769,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenWelcomeModal('branch-atm')}
-                className="p-4 border border-[#E2E6E2] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] transition-all cursor-pointer group"
+                className="p-4 border border-[#E2E6E2] dark:border-[#26352C] dark:bg-[#17221C] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] dark:hover:bg-[#1D2C23] transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
                   <MapPin className="w-7 h-7 text-[#D71518]" />
-                  <ChevronRight className="w-4 h-4 text-[#757D78] group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-[#757D78] dark:text-[#8A9890] group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <div className="mt-3 font-semibold text-sm text-[#1C2B23]">Branch &amp; ATM</div>
-                <div className="text-xs text-[#5A645F] mt-1">
+                <div className="mt-3 font-semibold text-sm text-[#1C2B23] dark:text-[#ECF1ED]">Branch &amp; ATM</div>
+                <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-1">
                   Locate nearby St.George branches, 24hr Smart ATMs, and Cardless Cash points.
                 </div>
               </button>
@@ -707,25 +784,25 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenWelcomeModal('notifications')}
-                className="p-4 border border-[#E2E6E2] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] transition-all cursor-pointer group"
+                className="p-4 border border-[#E2E6E2] dark:border-[#26352C] dark:bg-[#17221C] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#F9FCF6] dark:hover:bg-[#1D2C23] transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
-                  <Bell className="w-7 h-7 text-[#5A645F]" />
-                  <span className="text-xs font-semibold text-[#D71518]">
+                  <Bell className="w-7 h-7 text-[#5A645F] dark:text-[#9AA8A0]" />
+                  <span className="text-xs font-semibold text-[#D71518] dark:text-[#FF6B6E]">
                     {unreadCount} unread
                   </span>
                 </div>
-                <div className="mt-3 font-semibold text-sm text-[#1C2B23]">Alerts &amp; Messages</div>
-                <div className="text-xs text-[#5A645F] mt-1">
+                <div className="mt-3 font-semibold text-sm text-[#1C2B23] dark:text-[#ECF1ED]">Alerts &amp; Messages</div>
+                <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-1">
                   Deposit notifications, travel offers, and real-time security alerts.
                 </div>
               </button>
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#ECECEC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A645F]">
+          <div className="mt-6 pt-4 border-t border-[#ECECEC] dark:border-[#24332B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A645F] dark:text-[#9AA8A0]">
             <div className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#68AA14]" />
+              <ShieldCheck className="w-4 h-4 text-[#68AA14] dark:text-[#89CF29]" />
               <span>Protected by St.George Internet Banking Security Guarantee</span>
             </div>
             <span className="font-mono-num">Customer: {state.customerName} · 112879 417277531</span>
@@ -760,13 +837,32 @@ export default function App() {
         );
       }
       if (desktopRight.tab === 'invitations') {
-        return <InvitationsView onOpenTravelOffer={() => handleOpenToolWhileLoggedIn('travel-offer')} />;
+        return (
+          <InvitationsView
+            sentInvitations={state.sentInvitations}
+            onSendInvitation={(email) =>
+              setState((prev) => ({
+                ...prev,
+                sentInvitations: [email, ...(prev.sentInvitations || [])],
+              }))
+            }
+            onOpenTravelOffer={() => handleOpenToolWhileLoggedIn('travel-offer')}
+          />
+        );
       }
       if (desktopRight.tab === 'services') {
         return (
           <ServicesView
             customerName={state.customerName}
             accounts={state.accounts}
+            travelNotice={state.travelNotice}
+            themeMode={state.themeMode || 'light'}
+            onChangeThemeMode={(themeMode) =>
+              setState((prev) => ({ ...prev, themeMode }))
+            }
+            onToggleTravelNotice={() =>
+              setState((prev) => ({ ...prev, travelNotice: !prev.travelNotice }))
+            }
             onToggleQuickBalanceAccount={handleToggleQuickBalanceAccount}
             onOpenQuickBalanceSetup={() => handleOpenToolWhileLoggedIn('profile')}
             onOpenDigitalCard={() => handleOpenToolWhileLoggedIn('digital-card')}
@@ -804,12 +900,12 @@ export default function App() {
   };
 
   return (
-    <div className="h-dvh w-full bg-[#ECEFED] lg:py-6 lg:px-6 flex flex-col overflow-hidden">
+    <div className="h-dvh w-full bg-[#ECEFED] dark:bg-[#0B110E] lg:py-6 lg:px-6 flex flex-col overflow-hidden">
       <div className="w-full max-w-[1320px] mx-auto flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 items-center">
         {/* LEFT COLUMN: Exact St.George Mobile App Interface (Welcome Quick Balance OR Logged-in Accounts Dashboard) */}
         <section
           aria-label="St.George Bank Primary View"
-          className={`lg:col-span-5 xl:col-span-4 w-full bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
+          className={`lg:col-span-5 xl:col-span-4 w-full bg-white dark:bg-[#131C17] lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] dark:lg:border-[#24332B] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
             mobileSubViewOpen ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -850,13 +946,13 @@ export default function App() {
         {/* RIGHT COLUMN: Live Detail / Interactive Banking Workspace (Visible on Desktop OR when Mobile opens a sub-view) */}
         <section
           aria-label="St.George Banking Workspace"
-          className={`lg:col-span-7 xl:col-span-8 w-full bg-white lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
+          className={`lg:col-span-7 xl:col-span-8 w-full bg-white dark:bg-[#131C17] lg:rounded-[6px] lg:shadow-[0_6px_28px_rgba(12,35,22,0.12)] lg:border lg:border-[#D6DCD6] dark:lg:border-[#24332B] overflow-hidden flex-col h-full min-h-0 lg:h-[min(860px,100%)] ${
             mobileSubViewOpen ? 'flex' : 'hidden lg:flex'
           }`}
         >
           {/* Mobile Back Header when viewing a sub-screen (AccountDetailPanel renders its own Account details header) */}
           {mobileSubViewOpen && !(state.isLoggedIn && desktopRight.kind === 'account') && (
-            <div className="lg:hidden shrink-0 bg-white border-b border-[#DCDCDC] px-3 py-2 flex items-center justify-between z-30">
+            <div className="lg:hidden shrink-0 bg-white dark:bg-[#131C17] border-b border-[#DCDCDC] dark:border-[#24332B] px-3 py-2 flex items-center justify-between z-30">
               <button
                 type="button"
                 onClick={() => {
@@ -866,7 +962,7 @@ export default function App() {
                     handleCloseWorkspaceSubView();
                   }
                 }}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D71518] min-h-[40px] px-2 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D71518] dark:text-[#FF6B6E] min-h-[40px] px-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>
@@ -877,7 +973,7 @@ export default function App() {
                     : 'Welcome'}
                 </span>
               </button>
-              <span className="text-xs font-semibold text-[#1C2B23]">St.George Bank</span>
+              <span className="text-xs font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">St.George Bank</span>
               <div className="w-16" />
             </div>
           )}

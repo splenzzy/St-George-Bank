@@ -8,6 +8,7 @@ export const INITIAL_BANKING_STATE: BankingState = {
   quickBalanceVisible: true,
   quickBalanceUpdatedAt: '03 Dec 2026, 2:41PM',
   selectedAccountId: 'acc-complete-freedom',
+  themeMode: 'light',
   accounts: [
     {
       id: 'acc-complete-freedom',

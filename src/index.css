@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -14,10 +15,22 @@
     --sg-border: #D8D8D8;
   }
 
+  .dark {
+    --sg-ink: #ECF1ED;
+    --sg-muted: #9AA8A0;
+    --sg-surface: #131C17;
+    --sg-row: #18231D;
+    --sg-border: #26352C;
+  }
+
   body {
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--sg-ink);
     background-color: #F4F5F4;
+  }
+
+  .dark body {
+    background-color: #0B110E;
   }
 
   h1, h2, h3, .font-display {
@@ -60,4 +73,10 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(10, 59, 35, 0.32);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(137, 207, 41, 0.25);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(137, 207, 41, 0.4);
 }

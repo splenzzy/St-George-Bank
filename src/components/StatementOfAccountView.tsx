@@ -1,5 +1,6 @@
-import React from 'react';
-import { ArrowLeft, Download, Printer } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Download, Loader2, Printer } from 'lucide-react';
+import { useActionFeedback } from '../hooks/useActionFeedback';
 import { BankAccount, Transaction } from '../types/banking';
 import { formatBsb } from '../utils/formatters';
 import { StGeorgeWordmark } from './StGeorgeBrand';
@@ -56,6 +57,10 @@ export function StatementOfAccountView({
   onSelectAccount,
   onBack,
 }: StatementOfAccountViewProps) {
+  const { notifySuccess, notifyError, notifyLoading } = useActionFeedback();
+  const [isExporting, setIsExporting] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+
   const accountTxs = transactions
     .filter((t) => t.accountId === account.id)
     .slice()
@@ -81,36 +86,67 @@ export function StatementOfAccountView({
   });
 
   const handleExportCsv = () => {
-    const header = 'Date,Transaction Description,Details,Debit,Credit,Balance\n';
-    const openingRow = `"01 NOV","OPENING BALANCE","","","",${openingBalance.toFixed(2)}\n`;
-    const txRows = rowsWithBalance
-      .map((t) => {
-        const debit = t.amount < 0 ? Math.abs(t.amount).toFixed(2) : '';
-        const credit = t.amount > 0 ? t.amount.toFixed(2) : '';
-        return `"${formatStatementDateShort(t.date)}","${t.title}","${t.subtitle}",${debit},${credit},${t.runningBalance.toFixed(
-          2
-        )}`;
-      })
-      .join('\n');
-    const blob = new Blob([header + openingRow + txRows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `stgeorge-statement-${account.bsb}-${account.accountNumber}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    if (isExporting) return;
+    setIsExporting(true);
+    notifyLoading(`Generating CSV statement for ${account.name}...`);
+    window.setTimeout(() => {
+      try {
+        const header = 'Date,Transaction Description,Details,Debit,Credit,Balance\n';
+        const openingRow = `"01 NOV","OPENING BALANCE","","","",${openingBalance.toFixed(2)}\n`;
+        const txRows = rowsWithBalance
+          .map((t) => {
+            const debit = t.amount < 0 ? Math.abs(t.amount).toFixed(2) : '';
+            const credit = t.amount > 0 ? t.amount.toFixed(2) : '';
+            return `"${formatStatementDateShort(t.date)}","${t.title}","${t.subtitle}",${debit},${credit},${t.runningBalance.toFixed(
+              2
+            )}`;
+          })
+          .join('\n');
+        const blob = new Blob([header + openingRow + txRows], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stgeorge-statement-${account.bsb}-${account.accountNumber}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notifySuccess(`Statement of Account CSV exported for ${account.name}.`);
+      } catch {
+        notifyError('Failed to export Statement of Account CSV.');
+      } finally {
+        setIsExporting(false);
+      }
+    }, 350);
+  };
+
+  const handlePrint = () => {
+    if (isPrinting) return;
+    setIsPrinting(true);
+    notifyLoading('Preparing Statement of Account for print / PDF...');
+    window.setTimeout(() => {
+      try {
+        if (typeof window.print !== 'function') {
+          throw new Error('Print unavailable');
+        }
+        window.print();
+        notifySuccess('Print / PDF view ready for Statement of Account.');
+      } catch {
+        notifyError('Unable to open browser print / PDF dialog.');
+      } finally {
+        setIsPrinting(false);
+      }
+    }, 300);
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-[#ECEFED]">
+    <div className="flex flex-col h-full min-h-0 bg-[#ECEFED] dark:bg-[#0F1713] transition-colors">
       {/* Toolbar */}
-      <div className="shrink-0 bg-white border-b border-[#DCDCDC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+      <div className="shrink-0 bg-white dark:bg-[#131C17] border-b border-[#DCDCDC] dark:border-[#24322A] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
         <div className="flex items-center gap-2">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D71518] hover:underline px-2 py-1.5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D71518] dark:text-[#FF7A7D] hover:underline px-2 py-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
@@ -120,7 +156,7 @@ export function StatementOfAccountView({
             <select
               value={account.id}
               onChange={(e) => onSelectAccount(e.target.value)}
-              className="text-xs font-semibold text-[#1C2B23] bg-[#F5F6F5] border border-[#D4D8D4] rounded-[3px] px-2.5 py-1.5 focus:outline-none focus:border-[#74B71B]"
+              className="text-xs font-semibold text-[#1C2B23] dark:text-[#ECF1ED] bg-[#F5F6F5] dark:bg-[#1A251F] border border-[#D4D8D4] dark:border-[#2D3D34] rounded-[3px] px-2.5 py-1.5 focus:outline-none focus:border-[#74B71B]"
             >
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -129,7 +165,7 @@ export function StatementOfAccountView({
               ))}
             </select>
           ) : (
-            <span className="text-xs font-semibold text-[#1C2B23]">
+            <span className="text-xs font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">
               Statement of Account · {account.name}
             </span>
           )}
@@ -139,25 +175,27 @@ export function StatementOfAccountView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1C2B23] bg-white hover:bg-[#F5F5F5] border border-[#D0D4D0] rounded-[3px] cursor-pointer"
+            disabled={isExporting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] bg-white dark:bg-[#1A251F] hover:bg-[#F5F5F5] dark:hover:bg-[#223028] disabled:opacity-60 border border-[#D0D4D0] dark:border-[#2D3D34] rounded-[3px] cursor-pointer disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
+            {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            <span>{isExporting ? 'Exporting...' : 'Export CSV'}</span>
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A3B23] hover:bg-[#072B19] rounded-[3px] cursor-pointer"
+            onClick={handlePrint}
+            disabled={isPrinting}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A3B23] hover:bg-[#072B19] dark:bg-[#18643B] dark:hover:bg-[#1E7A48] disabled:opacity-60 rounded-[3px] cursor-pointer disabled:cursor-not-allowed"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print / PDF</span>
+            {isPrinting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Printer className="w-3.5 h-3.5" />}
+            <span>{isPrinting ? 'Preparing...' : 'Print / PDF'}</span>
           </button>
         </div>
       </div>
 
       {/* Official St.George Statement of Account Paper Document (matches images__34__eef5d058.jpeg) */}
       <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
-        <div className="bg-white border border-[#D4D4D4] shadow-sm max-w-[780px] mx-auto p-5 sm:p-8 text-[#1A1A1A]">
+        <div className="bg-white border border-[#D4D4D4] dark:border-[#24322A] shadow-sm max-w-[780px] mx-auto p-5 sm:p-8 text-[#1A1A1A]">
           {/* Document Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
             <div>

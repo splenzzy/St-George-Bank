@@ -99,6 +99,8 @@ export type WelcomeToolModal =
   | 'notifications'
   | 'statements';
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export interface BankingState {
   customerName: string;
   firstName: string;
@@ -113,4 +115,7 @@ export interface BankingState {
   messages: BankMessage[];
   cardlessCashCodes: CardlessCashCode[];
   digitalCard: DigitalCardState;
+  travelNotice?: boolean;
+  sentInvitations?: string[];
+  themeMode?: ThemeMode;
 }
