@@ -11,7 +11,9 @@ interface CardlessCashViewProps {
   onWithdrawWithCode: (codeId: string) => void;
 }
 
-const PRESET_AMOUNTS = [20, 50, 100, 200, 300, 500];
+const MIN_WITHDRAWAL_AMOUNT = 450;
+const MAX_WITHDRAWAL_AMOUNT = 2000;
+const PRESET_AMOUNTS = [450, 500, 600, 800, 1000, 1500];
 
 export function CardlessCashView({
   accounts,
@@ -20,27 +22,38 @@ export function CardlessCashView({
   onWithdrawWithCode,
 }: CardlessCashViewProps) {
   const transactionAccounts = accounts.filter(
-    (a) => a.name === 'Complete Freedom' || a.name === 'Express Freedom' || a.available >= 20
+    (a) =>
+      a.name === 'Complete Freedom' ||
+      a.name === 'Express Freedom' ||
+      a.available >= MIN_WITHDRAWAL_AMOUNT
   );
   const [accountId, setAccountId] = useState(transactionAccounts[0]?.id || accounts[0]?.id || '');
-  const [amount, setAmount] = useState(100);
+  const [amountStr, setAmountStr] = useState(String(MIN_WITHDRAWAL_AMOUNT));
   const [error, setError] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const { notifySuccess, notifyError } = useActionFeedback();
 
   const selectedAccount = accounts.find((a) => a.id === accountId) || accounts[0];
+  const parsedAmount = parseFloat(amountStr);
+  const displayAmount = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
 
   const handleGenerate = () => {
     if (isGenerating) return;
     setError('');
-    if (amount < 20 || amount > 500 || amount % 10 !== 0) {
-      const msg = 'Cardless Cash must be between $20 and $500 in multiples of $10.';
+    if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_WITHDRAWAL_AMOUNT) {
+      const msg = 'Minimum withdrawal amount is $450.00.';
       setError(msg);
       notifyError(msg);
       return;
     }
-    if (amount > selectedAccount.available) {
+    if (parsedAmount > MAX_WITHDRAWAL_AMOUNT || parsedAmount % 10 !== 0) {
+      const msg = `Cardless Cash withdrawals must be between $${MIN_WITHDRAWAL_AMOUNT} and $${MAX_WITHDRAWAL_AMOUNT.toLocaleString()} in multiples of $10.`;
+      setError(msg);
+      notifyError(msg);
+      return;
+    }
+    if (parsedAmount > selectedAccount.available) {
       const msg = `Insufficient available balance in ${selectedAccount.name}.`;
       setError(msg);
       notifyError(msg);
@@ -48,14 +61,20 @@ export function CardlessCashView({
     }
     setIsGenerating(true);
     window.setTimeout(() => {
-      onGenerateCode(accountId, amount);
+      onGenerateCode(accountId, parsedAmount);
       setIsGenerating(false);
-      notifySuccess(`Cardless Cash code generated for ${formatCurrency(amount, false)}.`);
+      notifySuccess(`Cardless Cash code generated for ${formatCurrency(parsedAmount, false)}.`);
     }, 500);
   };
 
   const handleWithdraw = (codeItem: CardlessCashCode) => {
     if (withdrawingId) return;
+    if (codeItem.amount < MIN_WITHDRAWAL_AMOUNT) {
+      const msg = 'Minimum withdrawal amount is $450.00.';
+      setError(msg);
+      notifyError(msg);
+      return;
+    }
     const acc = accounts.find((a) => a.id === codeItem.accountId);
     if (acc && codeItem.amount > acc.available) {
       const msg = `Insufficient available balance in ${acc.name} for ATM withdrawal.`;
@@ -107,9 +126,9 @@ export function CardlessCashView({
               <button
                 key={val}
                 type="button"
-                onClick={() => setAmount(val)}
+                onClick={() => setAmountStr(String(val))}
                 className={`py-2 text-sm font-semibold rounded-[4px] border transition-colors cursor-pointer tabular-nums ${
-                  amount === val
+                  parsedAmount === val
                     ? 'bg-[#0A3B23] text-white border-[#0A3B23] dark:bg-[#68AA14] dark:border-[#68AA14]'
                     : 'bg-white dark:bg-[#131C17] text-[#1C2B23] dark:text-[#ECF1ED] border-[#D4D8D4] dark:border-[#2D3D34] hover:bg-[#F3F5F3] dark:hover:bg-[#1E2B24]'
                 }`}
@@ -117,6 +136,30 @@ export function CardlessCashView({
                 ${val}
               </button>
             ))}
+          </div>
+
+          <div className="mt-3">
+            <label className="block text-xs font-semibold text-[#3B4640] dark:text-[#C8D2CC] mb-1">
+              Or Enter Withdrawal Amount (AUD)
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#5A645F] dark:text-[#9AA8A0]">
+                $
+              </span>
+              <input
+                type="number"
+                min={MIN_WITHDRAWAL_AMOUNT}
+                max={MAX_WITHDRAWAL_AMOUNT}
+                step={10}
+                value={amountStr}
+                onChange={(e) => setAmountStr(e.target.value)}
+                placeholder="450"
+                className="w-full pl-7 pr-3 py-2 text-sm font-mono-num bg-white dark:bg-[#131C17] text-[#1C2B23] dark:text-[#ECF1ED] placeholder:text-[#8A948E] dark:placeholder:text-[#6E7D75] border border-[#D4D8D4] dark:border-[#2D3D34] rounded-[4px] focus:outline-none focus:border-[#68AA14]"
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#5A645F] dark:text-[#9AA8A0]">
+              Minimum withdrawal: $450.00 · Multiples of $10 up to $2,000
+            </p>
           </div>
         </div>
 
@@ -136,7 +179,7 @@ export function CardlessCashView({
           <span>
             {isGenerating
               ? 'Generating Cash Code...'
-              : `Get Cash Code for ${formatCurrency(amount, false)}`}
+              : `Get Cash Code for ${formatCurrency(displayAmount, false)}`}
           </span>
         </button>
       </div>

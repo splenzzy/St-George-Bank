@@ -124,8 +124,8 @@ export function PaymentsView({
     setError('');
 
     const numericAmount = parseFloat(amountStr);
-    if (!numericAmount || numericAmount <= 0) {
-      failWith('Please enter a valid payment amount greater than $0.00.');
+    if (!Number.isFinite(numericAmount) || numericAmount < 450) {
+      failWith('Minimum transfer or payment amount is $450.00.');
       return;
     }
     if (numericAmount > fromAccount.available) {
@@ -592,13 +592,16 @@ export function PaymentsView({
               <input
                 type="number"
                 step="0.01"
-                min="0.01"
+                min="450"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
-                placeholder="0.00"
+                placeholder="450.00"
                 className="w-full pl-7 pr-3 py-2 text-sm font-mono-num bg-white dark:bg-[#1A251F] text-[#1C2B23] dark:text-[#ECF1ED] placeholder:text-[#8A948E] dark:placeholder:text-[#6E7D75] border border-[#D4D8D4] dark:border-[#2D3D34] rounded-[4px] focus:outline-none focus:border-[#68AA14]"
               />
             </div>
+            <p className="mt-1 text-[11px] text-[#5A645F] dark:text-[#9AA8A0]">
+              Minimum transfer or payment: $450.00
+            </p>
           </div>
           <div>
             <label className="block text-xs font-semibold text-[#3B4640] dark:text-[#C8D2CC] mb-1">

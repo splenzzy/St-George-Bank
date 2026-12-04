@@ -384,6 +384,7 @@ export default function App() {
     crn,
     receiptNo,
   }) => {
+    if (!Number.isFinite(amount) || amount < 450) return;
     const nowLabel = formatTimestampNow();
     setState((prev) => {
       const updatedAccounts = prev.accounts.map((acc) => {
@@ -511,6 +512,7 @@ export default function App() {
   };
 
   const handleGenerateCashCode = (accountId: string, amount: number) => {
+    if (!Number.isFinite(amount) || amount < 450) return;
     const newCode = {
       id: `cash-${Date.now()}`,
       code: generateCashCode(),
@@ -529,7 +531,7 @@ export default function App() {
   const handleWithdrawWithCode = (codeId: string) => {
     setState((prev) => {
       const target = prev.cardlessCashCodes.find((c) => c.id === codeId);
-      if (!target || target.status !== 'Active') return prev;
+      if (!target || target.status !== 'Active' || target.amount < 450) return prev;
       return {
         ...prev,
         quickBalanceUpdatedAt: formatTimestampNow(),
