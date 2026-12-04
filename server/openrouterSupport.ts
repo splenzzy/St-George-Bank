@@ -9,22 +9,73 @@ export interface IncomingSupportMessage {
 
 export interface SanitizedBankingContext {
   customerName?: string;
+  customerNumber?: string;
+  isLoggedIn?: boolean;
+  quickBalanceVisible?: boolean;
+  quickBalanceUpdatedAt?: string;
+  themeMode?: string;
   selectedAccountName?: string;
   combinedBalance?: number;
+  combinedAvailable?: number;
   accounts?: Array<{
     name: string;
     bsb: string;
+    accountNumber: string;
     accountNumberLast4: string;
     balance: number;
     available: number;
+    dailyLimit?: number;
+    dailySpent?: number;
+    interestRate?: string;
+    quickBalanceEnabled?: boolean;
   }>;
+  digitalCard?: {
+    cardLast4: string;
+    expiry: string;
+    locked: boolean;
+    internationalPayments: boolean;
+    onlineShopping: boolean;
+    contactlessEnabled: boolean;
+    dailyCardLimit: number;
+  };
   digitalCardLocked?: boolean;
   travelNotice?: boolean;
-  recentTransactions?: Array<{
-    date: string;
+  payees?: Array<{
+    name: string;
+    type: string;
+    bsb?: string;
+    accountNumber?: string;
+    payId?: string;
+    billerCode?: string;
+    crn?: string;
+    favourite: boolean;
+  }>;
+  inboxMessages?: Array<{
     title: string;
+    body: string;
+    timestamp: string;
+    unread: boolean;
+    category: string;
+  }>;
+  cardlessCashCodes?: Array<{
     amount: number;
     accountName: string;
+    createdAt: string;
+    status: string;
+  }>;
+  sentInvitations?: string[];
+  transactions?: Array<{
+    date: string;
+    accountName: string;
+    title: string;
+    subtitle?: string;
+    category?: string;
+    amount: number;
+    reference?: string;
+    pending?: boolean;
+    receiptNo?: string;
+    sentViaOsko?: boolean;
+    recipientName?: string;
   }>;
 }
 
@@ -54,49 +105,182 @@ function sanitizeShortText(value: unknown, maxLen: number): string {
   return value.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
 }
 
+function sanitizeFiniteNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 function sanitizeContext(raw: unknown): SanitizedBankingContext {
   if (!raw || typeof raw !== 'object') return {};
   const obj = raw as Record<string, unknown>;
 
   const accounts = Array.isArray(obj.accounts)
-    ? obj.accounts.slice(0, 8).flatMap((acc) => {
+    ? obj.accounts.slice(0, 12).flatMap((acc) => {
         if (!acc || typeof acc !== 'object') return [];
         const a = acc as Record<string, unknown>;
         const name = sanitizeShortText(a.name, 60);
         const bsb = sanitizeShortText(a.bsb, 12);
-        const last4 = sanitizeShortText(a.accountNumberLast4, 6);
-        const balance = typeof a.balance === 'number' && Number.isFinite(a.balance) ? a.balance : 0;
-        const available =
-          typeof a.available === 'number' && Number.isFinite(a.available) ? a.available : balance;
+        const accountNumber = sanitizeShortText(a.accountNumber, 20);
+        const last4 =
+          sanitizeShortText(a.accountNumberLast4, 6) || accountNumber.slice(-4);
+        const balance = sanitizeFiniteNumber(a.balance) ?? 0;
+        const available = sanitizeFiniteNumber(a.available) ?? balance;
         if (!name) return [];
-        return [{ name, bsb, accountNumberLast4: last4, balance, available }];
+        return [
+          {
+            name,
+            bsb,
+            accountNumber,
+            accountNumberLast4: last4,
+            balance,
+            available,
+            dailyLimit: sanitizeFiniteNumber(a.dailyLimit),
+            dailySpent: sanitizeFiniteNumber(a.dailySpent),
+            interestRate: sanitizeShortText(a.interestRate, 24) || undefined,
+            quickBalanceEnabled:
+              typeof a.quickBalanceEnabled === 'boolean' ? a.quickBalanceEnabled : undefined,
+          },
+        ];
       })
     : undefined;
 
-  const recentTransactions = Array.isArray(obj.recentTransactions)
-    ? obj.recentTransactions.slice(0, 10).flatMap((tx) => {
+  const rawTxList = Array.isArray(obj.transactions)
+    ? obj.transactions
+    : Array.isArray(obj.recentTransactions)
+    ? obj.recentTransactions
+    : null;
+
+  const transactions = rawTxList
+    ? rawTxList.slice(0, 200).flatMap((tx) => {
         if (!tx || typeof tx !== 'object') return [];
         const t = tx as Record<string, unknown>;
         const title = sanitizeShortText(t.title, 80);
         const date = sanitizeShortText(t.date, 30);
         const accountName = sanitizeShortText(t.accountName, 50);
-        const amount = typeof t.amount === 'number' && Number.isFinite(t.amount) ? t.amount : 0;
+        const amount = sanitizeFiniteNumber(t.amount) ?? 0;
         if (!title) return [];
-        return [{ date, title, amount, accountName }];
+        return [
+          {
+            date,
+            accountName,
+            title,
+            subtitle: sanitizeShortText(t.subtitle, 90) || undefined,
+            category: sanitizeShortText(t.category, 30) || undefined,
+            amount,
+            reference: sanitizeShortText(t.reference, 40) || undefined,
+            pending: typeof t.pending === 'boolean' ? t.pending : undefined,
+            receiptNo: sanitizeShortText(t.receiptNo, 30) || undefined,
+            sentViaOsko: typeof t.sentViaOsko === 'boolean' ? t.sentViaOsko : undefined,
+            recipientName: sanitizeShortText(t.recipientName, 60) || undefined,
+          },
+        ];
       })
+    : undefined;
+
+  const rawCard =
+    obj.digitalCard && typeof obj.digitalCard === 'object'
+      ? (obj.digitalCard as Record<string, unknown>)
+      : null;
+
+  const digitalCard = rawCard
+    ? {
+        cardLast4: sanitizeShortText(rawCard.cardLast4, 6),
+        expiry: sanitizeShortText(rawCard.expiry, 10),
+        locked: Boolean(rawCard.locked),
+        internationalPayments: Boolean(rawCard.internationalPayments),
+        onlineShopping: Boolean(rawCard.onlineShopping),
+        contactlessEnabled: Boolean(rawCard.contactlessEnabled),
+        dailyCardLimit: sanitizeFiniteNumber(rawCard.dailyCardLimit) ?? 2000,
+      }
+    : undefined;
+
+  const payees = Array.isArray(obj.payees)
+    ? obj.payees.slice(0, 50).flatMap((payee) => {
+        if (!payee || typeof payee !== 'object') return [];
+        const p = payee as Record<string, unknown>;
+        const name = sanitizeShortText(p.name, 60);
+        const type = sanitizeShortText(p.type, 16);
+        if (!name || !type) return [];
+        return [
+          {
+            name,
+            type,
+            bsb: sanitizeShortText(p.bsb, 12) || undefined,
+            accountNumber: sanitizeShortText(p.accountNumber, 20) || undefined,
+            payId: sanitizeShortText(p.payId, 80) || undefined,
+            billerCode: sanitizeShortText(p.billerCode, 20) || undefined,
+            crn: sanitizeShortText(p.crn, 30) || undefined,
+            favourite: Boolean(p.favourite),
+          },
+        ];
+      })
+    : undefined;
+
+  const inboxMessages = Array.isArray(obj.inboxMessages)
+    ? obj.inboxMessages.slice(0, 50).flatMap((msg) => {
+        if (!msg || typeof msg !== 'object') return [];
+        const m = msg as Record<string, unknown>;
+        const title = sanitizeShortText(m.title, 100);
+        const body = sanitizeShortText(m.body, 300);
+        if (!title) return [];
+        return [
+          {
+            title,
+            body,
+            timestamp: sanitizeShortText(m.timestamp, 30),
+            unread: Boolean(m.unread),
+            category: sanitizeShortText(m.category, 24),
+          },
+        ];
+      })
+    : undefined;
+
+  const cardlessCashCodes = Array.isArray(obj.cardlessCashCodes)
+    ? obj.cardlessCashCodes.slice(0, 30).flatMap((codeItem) => {
+        if (!codeItem || typeof codeItem !== 'object') return [];
+        const c = codeItem as Record<string, unknown>;
+        const amount = sanitizeFiniteNumber(c.amount);
+        if (amount === undefined) return [];
+        return [
+          {
+            amount,
+            accountName: sanitizeShortText(c.accountName, 50) || 'Account',
+            createdAt: sanitizeShortText(c.createdAt, 30),
+            status: sanitizeShortText(c.status, 20) || 'Active',
+          },
+        ];
+      })
+    : undefined;
+
+  const sentInvitations = Array.isArray(obj.sentInvitations)
+    ? obj.sentInvitations
+        .slice(0, 30)
+        .map((inv) => sanitizeShortText(inv, 80))
+        .filter(Boolean)
     : undefined;
 
   return {
     customerName: sanitizeShortText(obj.customerName, 80) || undefined,
+    customerNumber: sanitizeShortText(obj.customerNumber, 24) || undefined,
+    isLoggedIn: typeof obj.isLoggedIn === 'boolean' ? obj.isLoggedIn : undefined,
+    quickBalanceVisible:
+      typeof obj.quickBalanceVisible === 'boolean' ? obj.quickBalanceVisible : undefined,
+    quickBalanceUpdatedAt: sanitizeShortText(obj.quickBalanceUpdatedAt, 40) || undefined,
+    themeMode: sanitizeShortText(obj.themeMode, 16) || undefined,
     selectedAccountName: sanitizeShortText(obj.selectedAccountName, 60) || undefined,
-    combinedBalance:
-      typeof obj.combinedBalance === 'number' && Number.isFinite(obj.combinedBalance)
-        ? obj.combinedBalance
-        : undefined,
+    combinedBalance: sanitizeFiniteNumber(obj.combinedBalance),
+    combinedAvailable: sanitizeFiniteNumber(obj.combinedAvailable),
     accounts,
-    digitalCardLocked: typeof obj.digitalCardLocked === 'boolean' ? obj.digitalCardLocked : undefined,
+    digitalCard,
+    digitalCardLocked:
+      typeof obj.digitalCardLocked === 'boolean'
+        ? obj.digitalCardLocked
+        : digitalCard?.locked,
     travelNotice: typeof obj.travelNotice === 'boolean' ? obj.travelNotice : undefined,
-    recentTransactions,
+    payees,
+    inboxMessages,
+    cardlessCashCodes,
+    sentInvitations,
+    transactions,
   };
 }
 
@@ -125,49 +309,205 @@ function validateMessages(raw: unknown): IncomingSupportMessage[] | null {
 function buildSystemPrompt(ctx: SanitizedBankingContext): string {
   const lines: string[] = [
     'You are St.George Virtual Support, an official in-app banking customer support assistant for St.George Bank Australia.',
-    'Help the customer clearly, politely, and concisely in plain Australian English.',
-    'Key features available inside this St.George app that you can guide the user to:',
-    '- Accounts & Quick Balance: View balances, recent transactions, spending categories, and toggle Quick Balance accounts in Services or Profile settings.',
+    'You have full read-only access to the signed-in customer’s account profile, balances, complete transaction ledger, saved payees, inbox alerts, Digital Card settings, Cardless Cash history, and app preferences provided below.',
+    'Help the customer clearly, politely, accurately, and concisely in plain Australian English using exact numbers from their account data when asked.',
+    'Key features available inside this St.George app:',
+    '- Accounts & Quick Balance: View balances, transaction history, spending categories, and toggle Quick Balance accounts in Services or Profile settings.',
     '- Transfers & Payments: Instant Osko PayID, BSB & Account transfers, BPAY bill payments (minimum $450.00 AUD per outgoing transfer or payment), and Pay to Mobile collection.',
     '- Digital Card: View Visa Debit card details, refreshing 24-hour Dynamic CVV, temporary card lock, online shopping toggle, international payments toggle, and daily card spend limit.',
     '- Cardless Cash: Generate a 6-digit ATM cash code ($450–$2,000 in multiples of $10; minimum withdrawal $450.00 AUD) for St.George, BankSA, Bank of Melbourne, or Westpac ATMs.',
     '- Statements of Account: View, print/save as PDF, or export CSV from Account Details -> Statements or Services -> Statements.',
-    '- Overseas Travel Notification & Branch/ATM Locator.',
-    'Security rules: Never ask for the customer’s Internet Banking password, PIN, or full CVV. Never invent external phone numbers other than St.George Customer Enquiries 13 33 30 (24/7).',
+    '- Overseas Travel Notification, Theme Switcher (Light/Dark/System), & Branch/ATM Locator.',
+    'Security rules: Never ask for the customer’s Internet Banking password, PIN, or CVV. Never invent external phone numbers other than St.George Customer Enquiries 13 33 30 (24/7).',
     'Keep responses focused and easy to read on mobile (short paragraphs or concise bullet points, no markdown tables).',
   ];
 
+  lines.push('\n=== CUSTOMER ACCOUNT SNAPSHOT (READ-ONLY) ===');
   if (ctx.customerName) {
-    lines.push(`\nCustomer profile: ${ctx.customerName}`);
+    lines.push(
+      `Customer: ${ctx.customerName}${
+        ctx.customerNumber ? ` (Customer No: ${ctx.customerNumber})` : ''
+      }`
+    );
   }
   if (typeof ctx.combinedBalance === 'number') {
-    lines.push(`Combined total balance across accounts: $${ctx.combinedBalance.toFixed(2)} AUD`);
+    lines.push(
+      `Combined Balance: $${ctx.combinedBalance.toFixed(2)} AUD${
+        typeof ctx.combinedAvailable === 'number'
+          ? ` (Available: $${ctx.combinedAvailable.toFixed(2)} AUD)`
+          : ''
+      }`
+    );
   }
   if (ctx.selectedAccountName) {
     lines.push(`Currently focused account: ${ctx.selectedAccountName}`);
   }
-  if (ctx.accounts && ctx.accounts.length > 0) {
-    lines.push('Accounts summary (read-only):');
-    for (const acc of ctx.accounts) {
-      lines.push(
-        `- ${acc.name} (BSB ${acc.bsb}, ending ${acc.accountNumberLast4}): Balance $${acc.balance.toFixed(
-          2
-        )}, Available $${acc.available.toFixed(2)}`
-      );
-    }
+  if (typeof ctx.quickBalanceVisible === 'boolean') {
+    lines.push(
+      `Quick Balance: ${ctx.quickBalanceVisible ? 'Enabled' : 'Hidden'}${
+        ctx.quickBalanceUpdatedAt ? ` (Updated ${ctx.quickBalanceUpdatedAt})` : ''
+      }`
+    );
   }
-  if (typeof ctx.digitalCardLocked === 'boolean') {
-    lines.push(`Digital Card status: ${ctx.digitalCardLocked ? 'Temporarily Locked' : 'Active / Unlocked'}`);
+  if (ctx.themeMode) {
+    lines.push(`App theme setting: ${ctx.themeMode}`);
   }
   if (typeof ctx.travelNotice === 'boolean') {
     lines.push(`Overseas Travel Notification: ${ctx.travelNotice ? 'Active' : 'Not set'}`);
   }
-  if (ctx.recentTransactions && ctx.recentTransactions.length > 0) {
-    lines.push('Recent transactions:');
-    for (const tx of ctx.recentTransactions) {
-      const sign = tx.amount >= 0 ? '+' : '-';
+
+  const txList = ctx.transactions || [];
+  const perAccountTotals = new Map<
+    string,
+    { inCount: number; inSum: number; outCount: number; outSum: number }
+  >();
+  const categoryTotals = new Map<string, { inSum: number; outSum: number; count: number }>();
+  let grandInCount = 0;
+  let grandInSum = 0;
+  let grandOutCount = 0;
+  let grandOutSum = 0;
+
+  for (const tx of txList) {
+    const accStats = perAccountTotals.get(tx.accountName) || {
+      inCount: 0,
+      inSum: 0,
+      outCount: 0,
+      outSum: 0,
+    };
+    if (tx.amount >= 0) {
+      accStats.inCount += 1;
+      accStats.inSum += tx.amount;
+      grandInCount += 1;
+      grandInSum += tx.amount;
+    } else {
+      accStats.outCount += 1;
+      accStats.outSum += Math.abs(tx.amount);
+      grandOutCount += 1;
+      grandOutSum += Math.abs(tx.amount);
+    }
+    perAccountTotals.set(tx.accountName, accStats);
+
+    const cat = tx.category || 'Other';
+    const catStats = categoryTotals.get(cat) || { inSum: 0, outSum: 0, count: 0 };
+    catStats.count += 1;
+    if (tx.amount >= 0) catStats.inSum += tx.amount;
+    else catStats.outSum += Math.abs(tx.amount);
+    categoryTotals.set(cat, catStats);
+  }
+
+  if (ctx.accounts && ctx.accounts.length > 0) {
+    lines.push('\nAccounts:');
+    for (const acc of ctx.accounts) {
+      const stats = perAccountTotals.get(acc.name);
+      const statsText = stats
+        ? ` | Transactions: ${stats.inCount} incoming (+$${stats.inSum.toFixed(2)}), ${
+            stats.outCount
+          } outgoing (-$${stats.outSum.toFixed(2)})`
+        : '';
       lines.push(
-        `- ${tx.date} | ${tx.accountName}: ${tx.title} (${sign}$${Math.abs(tx.amount).toFixed(2)})`
+        `- ${acc.name} | BSB ${acc.bsb} | Acc ${acc.accountNumber || `****${acc.accountNumberLast4}`} | Balance $${acc.balance.toFixed(
+          2
+        )} | Available $${acc.available.toFixed(2)}${
+          acc.interestRate ? ` | Rate ${acc.interestRate}` : ''
+        }${
+          typeof acc.dailyLimit === 'number'
+            ? ` | Daily Spend $${acc.dailySpent ?? 0}/$${acc.dailyLimit}`
+            : ''
+        }${
+          typeof acc.quickBalanceEnabled === 'boolean'
+            ? ` | Quick Balance: ${acc.quickBalanceEnabled ? 'On' : 'Off'}`
+            : ''
+        }${statsText}`
+      );
+    }
+  }
+
+  if (ctx.digitalCard) {
+    lines.push('\nDigital Visa Debit Card:');
+    lines.push(
+      `- Card ending ${ctx.digitalCard.cardLast4} (Exp ${ctx.digitalCard.expiry}) | Status: ${
+        ctx.digitalCard.locked ? 'Temporarily Locked' : 'Active / Unlocked'
+      } | Daily Card Limit: $${ctx.digitalCard.dailyCardLimit} | Online Shopping: ${
+        ctx.digitalCard.onlineShopping ? 'On' : 'Off'
+      } | International Payments: ${
+        ctx.digitalCard.internationalPayments ? 'On' : 'Off'
+      } | Contactless: ${ctx.digitalCard.contactlessEnabled ? 'On' : 'Off'}`
+    );
+  } else if (typeof ctx.digitalCardLocked === 'boolean') {
+    lines.push(
+      `\nDigital Card status: ${ctx.digitalCardLocked ? 'Temporarily Locked' : 'Active / Unlocked'}`
+    );
+  }
+
+  if (ctx.payees && ctx.payees.length > 0) {
+    lines.push('\nSaved Payees:');
+    for (const p of ctx.payees) {
+      const details =
+        p.type === 'bpay'
+          ? `BPAY Biller ${p.billerCode || ''} CRN ${p.crn || ''}`
+          : p.type === 'payid'
+          ? `PayID ${p.payId || ''}`
+          : `BSB ${p.bsb || ''} Acc ${p.accountNumber || ''}`;
+      lines.push(`- ${p.name} (${details})${p.favourite ? ' [Favourite]' : ''}`);
+    }
+  }
+
+  if (ctx.inboxMessages && ctx.inboxMessages.length > 0) {
+    const unreadCount = ctx.inboxMessages.filter((m) => m.unread).length;
+    lines.push(`\nInbox Messages (${unreadCount} unread of ${ctx.inboxMessages.length}):`);
+    for (const m of ctx.inboxMessages) {
+      lines.push(
+        `- [${m.unread ? 'Unread' : 'Read'} · ${m.category} · ${m.timestamp}] ${m.title}: ${
+          m.body
+        }`
+      );
+    }
+  }
+
+  if (ctx.cardlessCashCodes && ctx.cardlessCashCodes.length > 0) {
+    lines.push('\nCardless Cash History:');
+    for (const c of ctx.cardlessCashCodes) {
+      lines.push(`- $${c.amount.toFixed(2)} from ${c.accountName} (${c.status} · ${c.createdAt})`);
+    }
+  }
+
+  if (ctx.sentInvitations && ctx.sentInvitations.length > 0) {
+    lines.push(`\nFriend Invitations Sent (${ctx.sentInvitations.length}): ${ctx.sentInvitations.join(', ')}`);
+  }
+
+  if (txList.length > 0) {
+    lines.push(
+      `\nTransaction Totals Across All Accounts (${txList.length} records): ${grandInCount} incoming (+$${grandInSum.toFixed(
+        2
+      )}), ${grandOutCount} outgoing (-$${grandOutSum.toFixed(2)}), Net ${
+        grandInSum - grandOutSum >= 0 ? '+' : '-'
+      }$${Math.abs(grandInSum - grandOutSum).toFixed(2)}`
+    );
+    const catParts: string[] = [];
+    for (const [cat, c] of categoryTotals.entries()) {
+      catParts.push(
+        `${cat} (${c.count} txs: +$${c.inSum.toFixed(2)} / -$${c.outSum.toFixed(2)})`
+      );
+    }
+    lines.push(`Category Breakdown: ${catParts.join('; ')}`);
+
+    lines.push('\nComplete Transaction Ledger (newest first):');
+    for (const tx of txList) {
+      const sign = tx.amount >= 0 ? '+' : '-';
+      const extras = [
+        tx.category,
+        tx.subtitle,
+        tx.reference ? `Ref ${tx.reference}` : '',
+        tx.receiptNo ? `Receipt ${tx.receiptNo}` : '',
+        tx.sentViaOsko ? 'Osko' : '',
+        tx.pending ? 'Pending' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      lines.push(
+        `- ${tx.date} | ${tx.accountName} | ${tx.title} | ${sign}$${Math.abs(tx.amount).toFixed(
+          2
+        )}${extras ? ` | ${extras}` : ''}`
       );
     }
   }
@@ -358,7 +698,7 @@ async function runStreamAttempt(params: {
       system: params.systemPrompt,
       messages: params.messages,
       temperature: 0.4,
-      maxOutputTokens: 1400,
+      maxOutputTokens: 3000,
       maxRetries: 1,
       abortSignal: controller.signal,
       onError: ({ error }) => {

@@ -14,7 +14,7 @@ interface VercelResponse extends ServerResponse {
 async function parseJsonBody(req: VercelRequest): Promise<unknown> {
   if (req.body !== undefined) {
     if (typeof req.body === 'string') {
-      if (req.body.length > 32768) return null;
+      if (req.body.length > 131072) return null;
       try {
         return JSON.parse(req.body);
       } catch {
@@ -37,7 +37,7 @@ async function parseJsonBody(req: VercelRequest): Promise<unknown> {
     req.on('data', (chunk: Buffer) => {
       if (settled) return;
       raw += chunk.toString('utf8');
-      if (raw.length > 32768) {
+      if (raw.length > 131072) {
         req.destroy();
         finish(null);
       }

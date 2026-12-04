@@ -663,12 +663,8 @@ export default function App() {
       if (tool === 'support') {
         return (
           <SupportChatView
-            customerName={state.customerName}
-            accounts={state.accounts}
+            bankingState={state}
             selectedAccount={selectedAccount}
-            transactions={state.transactions}
-            digitalCardLocked={state.digitalCard.locked}
-            travelNotice={state.travelNotice}
             messages={state.supportMessages || []}
             onAppendMessages={handleAppendSupportMessages}
             onClearMessages={handleClearSupportMessages}

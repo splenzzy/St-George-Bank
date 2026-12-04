@@ -9,17 +9,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useActionFeedback } from '../hooks/useActionFeedback';
-import { BankAccount, SupportChatMessage, Transaction } from '../types/banking';
+import { BankAccount, BankingState, SupportChatMessage } from '../types/banking';
 import { formatTimestampNow } from '../utils/formatters';
 import { StGeorgeDragonMark } from './StGeorgeBrand';
 
 interface SupportChatViewProps {
-  customerName: string;
-  accounts: BankAccount[];
+  bankingState: BankingState;
   selectedAccount: BankAccount;
-  transactions: Transaction[];
-  digitalCardLocked: boolean;
-  travelNotice?: boolean;
   messages: SupportChatMessage[];
   onAppendMessages: (newMessages: SupportChatMessage[]) => void;
   onClearMessages: () => void;
@@ -27,11 +23,11 @@ interface SupportChatViewProps {
 }
 
 const SUGGESTED_PROMPTS = [
-  'What is my combined balance across all accounts?',
-  'How does the Digital Card Dynamic CVV work?',
-  'How do I make an Osko PayID transfer?',
-  'How do I download my Statement of Account?',
-  'How does Cardless Cash ATM withdrawal work?',
+  'Give me a full summary of all my accounts and balances.',
+  'How much did I receive vs spend across my accounts last week?',
+  'Who are my saved payees and recent incoming transfers?',
+  'Check my Digital Card status, limits, and security messages.',
+  'What are the minimum transfer and Cardless Cash limits?',
 ];
 
 function renderSafeFormattedLines(text: string) {
@@ -51,12 +47,8 @@ function renderSafeFormattedLines(text: string) {
 }
 
 export function SupportChatView({
-  customerName,
-  accounts,
+  bankingState,
   selectedAccount,
-  transactions,
-  digitalCardLocked,
-  travelNotice = false,
   messages,
   onAppendMessages,
   onClearMessages,
@@ -70,6 +62,23 @@ export function SupportChatView({
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const {
+    customerName,
+    customerNumber,
+    isLoggedIn,
+    quickBalanceVisible,
+    quickBalanceUpdatedAt,
+    accounts,
+    transactions,
+    payees,
+    messages: inboxMessages,
+    cardlessCashCodes,
+    digitalCard,
+    travelNotice = false,
+    sentInvitations = [],
+    themeMode = 'light',
+  } = bankingState;
 
   const firstName = customerName.split(' ')[0] || 'there';
 
@@ -85,28 +94,79 @@ export function SupportChatView({
 
   const buildSupportContext = () => {
     const combinedBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+    const combinedAvailable = accounts.reduce((sum, a) => sum + a.available, 0);
+    const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
+
     return {
       customerName,
+      customerNumber,
+      isLoggedIn,
+      quickBalanceVisible,
+      quickBalanceUpdatedAt,
+      themeMode,
       selectedAccountName: selectedAccount?.name,
       combinedBalance: Number(combinedBalance.toFixed(2)),
+      combinedAvailable: Number(combinedAvailable.toFixed(2)),
       accounts: accounts.map((a) => ({
+        id: a.id,
         name: a.name,
         bsb: a.bsb,
+        accountNumber: a.accountNumber,
         accountNumberLast4: a.accountNumber.slice(-4),
         balance: a.balance,
         available: a.available,
+        dailyLimit: a.dailyLimit,
+        dailySpent: a.dailySpent,
+        interestRate: a.interestRate,
+        quickBalanceEnabled: a.quickBalanceEnabled,
       })),
-      digitalCardLocked,
+      digitalCard: {
+        cardLast4: digitalCard.cardNumber.slice(-4),
+        expiry: digitalCard.expiry,
+        locked: digitalCard.locked,
+        internationalPayments: digitalCard.internationalPayments,
+        onlineShopping: digitalCard.onlineShopping,
+        contactlessEnabled: digitalCard.contactlessEnabled,
+        dailyCardLimit: digitalCard.dailyCardLimit,
+      },
       travelNotice,
-      recentTransactions: transactions.slice(0, 8).map((tx) => {
-        const acc = accounts.find((a) => a.id === tx.accountId);
-        return {
-          date: tx.date,
-          title: tx.title,
-          amount: tx.amount,
-          accountName: acc?.name || 'Account',
-        };
-      }),
+      payees: payees.map((p) => ({
+        name: p.name,
+        type: p.type,
+        bsb: p.bsb,
+        accountNumber: p.accountNumber,
+        payId: p.payId,
+        billerCode: p.billerCode,
+        crn: p.crn,
+        favourite: p.favourite,
+      })),
+      inboxMessages: inboxMessages.map((m) => ({
+        title: m.title,
+        body: m.body,
+        timestamp: m.timestamp,
+        unread: m.unread,
+        category: m.category,
+      })),
+      cardlessCashCodes: cardlessCashCodes.map((c) => ({
+        amount: c.amount,
+        accountName: accountMap.get(c.accountId) || 'Account',
+        createdAt: c.createdAt,
+        status: c.status,
+      })),
+      sentInvitations,
+      transactions: transactions.slice(0, 200).map((tx) => ({
+        date: tx.date,
+        accountName: accountMap.get(tx.accountId) || 'Account',
+        title: tx.title,
+        subtitle: tx.subtitle,
+        category: tx.category,
+        amount: tx.amount,
+        reference: tx.reference,
+        pending: tx.pending,
+        receiptNo: tx.receiptNo,
+        sentViaOsko: tx.sentViaOsko,
+        recipientName: tx.recipientName,
+      })),
     };
   };
 
