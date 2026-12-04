@@ -137,31 +137,56 @@ export function SupportChatView({
 
     setIsSending(true);
     try {
+      const requestPayload = {
+        messages: nextHistory.slice(-16).map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+        context: buildSupportContext(),
+      };
+
+      const fetchJsonFallback = async (): Promise<{
+        reply: string;
+        model?: string;
+      }> => {
+        const jsonRes = await fetch('/api/support-chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ ...requestPayload, stream: false }),
+          signal: controller.signal,
+        });
+        const jsonData = (await jsonRes.json().catch(() => null)) as
+          | { reply?: string; model?: string; error?: string }
+          | null;
+        if (!jsonRes.ok || !jsonData?.reply?.trim()) {
+          throw new Error(
+            jsonData?.error || 'Unable to get a response from St.George AI Support right now.'
+          );
+        }
+        return { reply: jsonData.reply.trim(), model: jsonData.model };
+      };
+
       const response = await fetch('/api/support-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/x-ndjson, application/json',
         },
-        body: JSON.stringify({
-          stream: true,
-          messages: nextHistory.slice(-16).map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
-          context: buildSupportContext(),
-        }),
+        body: JSON.stringify({ ...requestPayload, stream: true }),
         signal: controller.signal,
       });
 
-      const contentType = response.headers.get('content-type') || '';
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
 
       if (!response.ok || contentType.includes('application/json')) {
         const data = (await response.json().catch(() => null)) as
           | { reply?: string; model?: string; error?: string }
           | null;
 
-        if (!response.ok || !data?.reply) {
+        if (!response.ok || !data?.reply?.trim()) {
           throw new Error(
             data?.error || 'Unable to get a response from St.George AI Support right now.'
           );
@@ -170,7 +195,7 @@ export function SupportChatView({
         const assistantMsg: SupportChatMessage = {
           id: `sup-a-${Date.now()}`,
           role: 'assistant',
-          content: data.reply,
+          content: data.reply.trim(),
           timestamp: formatTimestampNow(),
           model: data.model,
         };
@@ -178,8 +203,21 @@ export function SupportChatView({
         return;
       }
 
+      if (!contentType.includes('application/x-ndjson')) {
+        throw new Error('St.George AI Support service is temporarily unavailable. Please try again.');
+      }
+
       if (!response.body) {
-        throw new Error('Unable to read streaming response from St.George AI Support.');
+        const fallback = await fetchJsonFallback();
+        const assistantMsg: SupportChatMessage = {
+          id: `sup-a-${Date.now()}`,
+          role: 'assistant',
+          content: fallback.reply,
+          timestamp: formatTimestampNow(),
+          model: fallback.model,
+        };
+        onAppendMessages([assistantMsg]);
+        return;
       }
 
       const reader = response.body.getReader();
@@ -224,9 +262,11 @@ export function SupportChatView({
         processLine(buffer);
       }
 
-      const finalText = accumulated.trim();
+      let finalText = accumulated.trim();
       if (!finalText) {
-        throw new Error('St.George AI Support returned an empty response. Please try again.');
+        const fallback = await fetchJsonFallback();
+        finalText = fallback.reply;
+        resolvedModel = fallback.model;
       }
 
       const assistantMsg: SupportChatMessage = {

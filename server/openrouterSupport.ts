@@ -204,11 +204,13 @@ async function fetchFallbackFreeModels(apiKey: string): Promise<string[]> {
         (m) =>
           typeof m.id === 'string' &&
           m.id.endsWith(':free') &&
+          !m.id.includes('embedding') &&
+          !m.id.includes('vision') &&
           m.pricing?.prompt === '0' &&
           m.pricing?.completion === '0'
       )
       .map((m) => m.id as string)
-      .slice(0, 4);
+      .slice(0, 8);
 
     cachedFreeModels = { models, fetchedAt: Date.now() };
     return models;
@@ -346,6 +348,7 @@ async function runStreamAttempt(params: {
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let committed = false;
   let fullText = '';
+  let pendingLeading = '';
   let resolvedModel = params.modelId;
   let capturedStreamError: unknown = null;
 
@@ -355,7 +358,7 @@ async function runStreamAttempt(params: {
       system: params.systemPrompt,
       messages: params.messages,
       temperature: 0.4,
-      maxOutputTokens: 650,
+      maxOutputTokens: 1400,
       maxRetries: 1,
       abortSignal: controller.signal,
       onError: ({ error }) => {
@@ -365,9 +368,17 @@ async function runStreamAttempt(params: {
 
     for await (const part of response.stream) {
       if (part.type === 'text-delta' && part.text) {
-        committed = true;
         fullText += part.text;
-        params.onDelta(part.text);
+        if (!committed) {
+          pendingLeading += part.text;
+          if (/\S/.test(pendingLeading)) {
+            committed = true;
+            params.onDelta(pendingLeading);
+            pendingLeading = '';
+          }
+        } else {
+          params.onDelta(part.text);
+        }
       } else if (part.type === 'finish-step' && part.response?.modelId) {
         resolvedModel = part.response.modelId;
       } else if (part.type === 'error') {
@@ -469,7 +480,7 @@ export async function streamSupportChatResponse(
 
   if (primaryAttempt.error.retryable) {
     const fallbacks = await fetchFallbackFreeModels(prepared.apiKey);
-    for (const fallbackModel of fallbacks.slice(0, 2)) {
+    for (const fallbackModel of fallbacks.slice(0, 3)) {
       const retryAttempt = await runStreamAttempt({
         openrouter,
         modelId: fallbackModel,
@@ -534,7 +545,7 @@ export async function handleSupportChatRequest(
 
   if (primaryAttempt.error.retryable) {
     const fallbacks = await fetchFallbackFreeModels(prepared.apiKey);
-    for (const fallbackModel of fallbacks.slice(0, 2)) {
+    for (const fallbackModel of fallbacks.slice(0, 3)) {
       const retryAttempt = await runStreamAttempt({
         openrouter,
         modelId: fallbackModel,
