@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileText,
   Gift,
+  Headset,
   Loader2,
   Mail,
   MapPin,
@@ -29,10 +30,12 @@ export function MessagesView({
   messages,
   onMarkRead,
   onMarkAllRead,
+  onOpenSupport,
 }: {
   messages: BankMessage[];
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  onOpenSupport?: () => void;
 }) {
   const { notifySuccess, notifyLoading } = useActionFeedback();
   const [isMarkingAll, setIsMarkingAll] = useState(false);
@@ -57,24 +60,36 @@ export function MessagesView({
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-white dark:bg-[#131C17]">
-      <div className="shrink-0 p-4 border-b border-[#E5E7E5] dark:border-[#24332B] bg-[#FAFAFA] dark:bg-[#17221C] flex items-center justify-between">
+      <div className="shrink-0 p-4 border-b border-[#E5E7E5] dark:border-[#24332B] bg-[#FAFAFA] dark:bg-[#17221C] flex items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-bold text-[#1C2B23] dark:text-[#ECF1ED]">Messages</h2>
           <p className="text-xs text-[#5A645F] dark:text-[#9AA8A0]">
             {unread > 0 ? `${unread} unread alerts` : 'All messages read'}
           </p>
         </div>
-        {unread > 0 && (
-          <button
-            type="button"
-            onClick={handleMarkAll}
-            disabled={isMarkingAll}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D71518] dark:text-[#FF6B6E] hover:underline disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {isMarkingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>{isMarkingAll ? 'Marking...' : 'Mark all read'}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {onOpenSupport && (
+            <button
+              type="button"
+              onClick={onOpenSupport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0A3B23] hover:bg-[#072B19] dark:bg-[#18643B] dark:hover:bg-[#1E7A48] rounded-[4px] cursor-pointer whitespace-nowrap"
+            >
+              <Headset className="w-3.5 h-3.5 text-[#89CF29]" />
+              <span>AI Support</span>
+            </button>
+          )}
+          {unread > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAll}
+              disabled={isMarkingAll}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D71518] dark:text-[#FF6B6E] hover:underline disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              {isMarkingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>{isMarkingAll ? 'Marking...' : 'Mark all read'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="divide-y divide-[#ECECEC] dark:divide-[#233229] flex-1 min-h-0 overflow-y-auto">
@@ -263,6 +278,7 @@ export function ServicesView({
   onOpenDigitalCard,
   onOpenBranchAtm,
   onOpenStatements,
+  onOpenSupport,
 }: {
   customerName: string;
   accounts: BankAccount[];
@@ -275,6 +291,7 @@ export function ServicesView({
   onOpenDigitalCard: () => void;
   onOpenBranchAtm: () => void;
   onOpenStatements?: () => void;
+  onOpenSupport?: () => void;
 }) {
   const { notifySuccess, notifyError, notifyLoading } = useActionFeedback();
   const systemDark = useSystemDarkMode();
@@ -441,7 +458,7 @@ export function ServicesView({
       </div>
 
       {/* Quick Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={onOpenDigitalCard}
@@ -469,6 +486,17 @@ export function ServicesView({
             <FileText className="w-5 h-5 text-[#68AA14] dark:text-[#89CF29] mb-2" />
             <div className="text-sm font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">Statements</div>
             <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0]">Statement of Account &amp; PDF</div>
+          </button>
+        )}
+        {onOpenSupport && (
+          <button
+            type="button"
+            onClick={onOpenSupport}
+            className="p-3.5 border border-[#DCE6D0] dark:border-[#2C4233] bg-[#F7FBF1] dark:bg-[#18261C] rounded-[4px] text-left hover:bg-[#EEF6E4] dark:hover:bg-[#203326] transition-colors cursor-pointer"
+          >
+            <Headset className="w-5 h-5 text-[#0A3B23] dark:text-[#89CF29] mb-2" />
+            <div className="text-sm font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">AI Support</div>
+            <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0]">24/7 OpenRouter virtual help</div>
           </button>
         )}
       </div>

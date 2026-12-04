@@ -3,6 +3,7 @@ import {
   Bell,
   ChevronRight,
   Clock,
+  Headset,
   Loader2,
   MapPin,
   RotateCw,
@@ -322,8 +323,8 @@ export function WelcomeScreen({
             </button>
           </div>
 
-          {/* Compact Log On Action anchored in bottom-left so the St.George dragon remains clear */}
-          <div className="mt-auto pt-16 flex flex-col items-start">
+          {/* Compact Log On & AI Support Actions anchored cleanly over the dragon backdrop */}
+          <div className="mt-auto pt-16 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleLogOnClick}
@@ -337,6 +338,15 @@ export function WelcomeScreen({
               )}
               <span>{loggingOn ? 'Logging on...' : 'Log on'}</span>
               {!loggingOn && <ArrowRight className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenModal('support')}
+              className="inline-flex items-center gap-1.5 bg-white/95 dark:bg-[#19241E]/95 hover:bg-white dark:hover:bg-[#223128] text-[#1C2B23] dark:text-[#ECF1ED] border border-[#DCE6D0] dark:border-[#2D3E34] text-[12.5px] font-semibold px-3.5 py-2.5 rounded-[4px] shadow-[0_4px_14px_rgba(0,0,0,0.18)] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Headset className="w-3.5 h-3.5 text-[#D71518]" />
+              <span>AI Support</span>
             </button>
           </div>
           </div>

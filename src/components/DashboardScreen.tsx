@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Copy,
   Check,
+  Headset,
   Loader2,
 } from 'lucide-react';
 import { ActiveTab, BankAccount } from '../types/banking';
@@ -34,6 +35,7 @@ interface DashboardScreenProps {
   onOpenFavourites: () => void;
   onOpenDigitalCard: () => void;
   onOpenBranchAtm: () => void;
+  onOpenSupport: () => void;
   onLogout: () => void;
 }
 
@@ -51,6 +53,7 @@ export function DashboardScreen({
   onOpenFavourites,
   onOpenDigitalCard,
   onOpenBranchAtm,
+  onOpenSupport,
   onLogout,
 }: DashboardScreenProps) {
   const { notifySuccess, notifyError, notifyLoading } = useActionFeedback();
@@ -215,6 +218,20 @@ export function DashboardScreen({
                 {copiedPrimary ? 'Copied BSB/Acc' : 'Copy BSB & Acc'}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenSupport();
+                setMenuOpen(false);
+              }}
+              className="col-span-2 flex items-center justify-between px-3 py-2 text-xs font-medium bg-[#F7FBF1] dark:bg-[#1A291F] hover:bg-[#ECF5E0] dark:hover:bg-[#233629] border border-[#DCE6D0] dark:border-[#2C4233] rounded text-[#1C2B23] dark:text-[#ECF1ED] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Headset className="w-3.5 h-3.5 text-[#0A3B23] dark:text-[#89CF29]" />
+                St.George AI Customer Support
+              </span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
@@ -337,24 +354,37 @@ export function DashboardScreen({
         </div>
 
         {/* Helpful Quick Tools Strip below accounts */}
-        <div className="px-4 py-3 grid grid-cols-2 gap-2">
+        <div className="px-4 py-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onOpenDigitalCard}
+              className="bg-white dark:bg-[#17221C] border border-[#D8D8D8] dark:border-[#26352C] rounded-[3px] px-3 py-2.5 flex items-center gap-2 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] hover:bg-[#F9FAF9] dark:hover:bg-[#1E2C24] transition-colors cursor-pointer"
+            >
+              <span className="w-6 h-4 rounded-[2px] bg-[#0A3B23] dark:bg-[#68AA14] flex flex-col justify-start pt-1 overflow-hidden shrink-0">
+                <span className="w-full h-[2px] bg-white/95 block" />
+              </span>
+              <span>Digital Card</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBranchAtm}
+              className="bg-white dark:bg-[#17221C] border border-[#D8D8D8] dark:border-[#26352C] rounded-[3px] px-3 py-2.5 flex items-center gap-2 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] hover:bg-[#F9FAF9] dark:hover:bg-[#1E2C24] transition-colors cursor-pointer"
+            >
+              <MapPin className="w-4 h-4 text-[#0A3B23] dark:text-[#89CF29] shrink-0" />
+              <span>Branch &amp; ATM</span>
+            </button>
+          </div>
           <button
             type="button"
-            onClick={onOpenDigitalCard}
-            className="bg-white dark:bg-[#17221C] border border-[#D8D8D8] dark:border-[#26352C] rounded-[3px] px-3 py-2.5 flex items-center gap-2 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] hover:bg-[#F9FAF9] dark:hover:bg-[#1E2C24] transition-colors cursor-pointer"
+            onClick={onOpenSupport}
+            className="w-full bg-white dark:bg-[#17221C] border border-[#D8D8D8] dark:border-[#26352C] rounded-[3px] px-3 py-2.5 flex items-center justify-between gap-2 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] hover:bg-[#F9FAF9] dark:hover:bg-[#1E2C24] transition-colors cursor-pointer"
           >
-            <span className="w-6 h-4 rounded-[2px] bg-[#0A3B23] dark:bg-[#68AA14] flex flex-col justify-start pt-1 overflow-hidden shrink-0">
-              <span className="w-full h-[2px] bg-white/95 block" />
+            <span className="inline-flex items-center gap-2">
+              <Headset className="w-4 h-4 text-[#D71518] shrink-0" />
+              <span>AI Customer Support</span>
             </span>
-            <span>Digital Card</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBranchAtm}
-            className="bg-white dark:bg-[#17221C] border border-[#D8D8D8] dark:border-[#26352C] rounded-[3px] px-3 py-2.5 flex items-center gap-2 text-xs font-medium text-[#1C2B23] dark:text-[#ECF1ED] hover:bg-[#F9FAF9] dark:hover:bg-[#1E2C24] transition-colors cursor-pointer"
-          >
-            <MapPin className="w-4 h-4 text-[#0A3B23] dark:text-[#89CF29] shrink-0" />
-            <span>Branch &amp; ATM</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#757D78] dark:text-[#8A9890]" />
           </button>
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
   CreditCard,
   Download,
   FileText,
+  Headset,
   Info,
   List,
   Loader2,
@@ -37,6 +38,7 @@ interface AccountDetailPanelProps {
   onPayFromAccount: (accountId: string) => void;
   onOpenDigitalCard?: () => void;
   onOpenQuickBalanceSetup?: () => void;
+  onOpenSupport?: () => void;
   onBack?: () => void;
 }
 
@@ -90,6 +92,7 @@ export function AccountDetailPanel({
   onPayFromAccount,
   onOpenDigitalCard,
   onOpenQuickBalanceSetup,
+  onOpenSupport,
   onBack,
 }: AccountDetailPanelProps) {
   const { notifySuccess, notifyError, notifyLoading } = useActionFeedback();
@@ -451,6 +454,22 @@ export function AccountDetailPanel({
               </div>
             </div>
           </button>
+
+          {onOpenSupport && (
+            <button
+              type="button"
+              onClick={onOpenSupport}
+              className="w-full bg-white dark:bg-[#17221C] border border-[#D4D4D4] dark:border-[#26352C] rounded-[3px] p-4 flex items-center gap-3 text-left hover:bg-[#FAFAFA] dark:hover:bg-[#1E2C24] cursor-pointer"
+            >
+              <Headset className="w-5 h-5 text-[#0A3B23] dark:text-[#89CF29]" />
+              <div>
+                <div className="text-sm font-semibold text-[#1C2B23] dark:text-[#ECF1ED]">AI Customer Support</div>
+                <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0]">
+                  Ask questions about this account, cards, or transfers
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       ) : (
         /* Default Transactions Tab matching Screenshot_20261204-003145_Google_35b7bf19.png */

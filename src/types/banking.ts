@@ -97,7 +97,16 @@ export type WelcomeToolModal =
   | 'travel-offer'
   | 'profile'
   | 'notifications'
-  | 'statements';
+  | 'statements'
+  | 'support';
+
+export interface SupportChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  model?: string;
+}
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -117,5 +126,6 @@ export interface BankingState {
   digitalCard: DigitalCardState;
   travelNotice?: boolean;
   sentInvitations?: string[];
+  supportMessages?: SupportChatMessage[];
   themeMode?: ThemeMode;
 }

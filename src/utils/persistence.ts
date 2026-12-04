@@ -42,6 +42,7 @@ function mergeWithInitialState(parsed: unknown): BankingState | null {
     },
     travelNotice: typeof raw.travelNotice === 'boolean' ? raw.travelNotice : false,
     sentInvitations: Array.isArray(raw.sentInvitations) ? raw.sentInvitations : [],
+    supportMessages: Array.isArray(raw.supportMessages) ? raw.supportMessages : [],
     themeMode:
       raw.themeMode === 'light' || raw.themeMode === 'dark' || raw.themeMode === 'system'
         ? raw.themeMode

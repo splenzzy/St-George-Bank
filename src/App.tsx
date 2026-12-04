@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronRight,
   CreditCard,
+  Headset,
   Loader2,
   Lock,
   MapPin,
@@ -27,6 +28,7 @@ import {
 import { SplashScreen } from './components/SplashScreen';
 import { StatementOfAccountView } from './components/StatementOfAccountView';
 import { StGeorgeAppLogo } from './components/StGeorgeBrand';
+import { SupportChatView } from './components/SupportChatView';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useActionFeedback } from './hooks/useActionFeedback';
 import { useBackHandler } from './hooks/useNavigationHistory';
@@ -38,6 +40,7 @@ import {
   BankingState,
   DigitalCardState,
   Payee,
+  SupportChatMessage,
   WelcomeToolModal,
 } from './types/banking';
 import {
@@ -573,6 +576,20 @@ export default function App() {
     }));
   };
 
+  const handleAppendSupportMessages = (newMessages: SupportChatMessage[]) => {
+    setState((prev) => ({
+      ...prev,
+      supportMessages: [...(prev.supportMessages || []), ...newMessages].slice(-40),
+    }));
+  };
+
+  const handleClearSupportMessages = () => {
+    setState((prev) => ({
+      ...prev,
+      supportMessages: [],
+    }));
+  };
+
   const renderRightWorkspaceContent = () => {
     // 1. If a specific welcome/shared tool is active (Transfer, Digital Card, Branch & ATM, Travel Offer, Profile, Notifications)
     if (desktopRight.kind === 'tool' || (!state.isLoggedIn && welcomeTool)) {
@@ -631,6 +648,23 @@ export default function App() {
             messages={state.messages}
             onMarkRead={handleMarkMessageRead}
             onMarkAllRead={handleMarkAllMessagesRead}
+            onOpenSupport={() => handleOpenToolWhileLoggedIn('support')}
+          />
+        );
+      }
+      if (tool === 'support') {
+        return (
+          <SupportChatView
+            customerName={state.customerName}
+            accounts={state.accounts}
+            selectedAccount={selectedAccount}
+            transactions={state.transactions}
+            digitalCardLocked={state.digitalCard.locked}
+            travelNotice={state.travelNotice}
+            messages={state.supportMessages || []}
+            onAppendMessages={handleAppendSupportMessages}
+            onClearMessages={handleClearSupportMessages}
+            onBack={handleCloseWelcomeTool}
           />
         );
       }
@@ -798,6 +832,27 @@ export default function App() {
                 </div>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenWelcomeModal('support')}
+              className="w-full p-4 border border-[#DCE6D0] dark:border-[#2C4233] bg-[#F7FBF1] dark:bg-[#18261C] rounded-[4px] text-left hover:border-[#68AA14] hover:bg-[#EEF6E4] dark:hover:bg-[#203326] transition-all cursor-pointer group flex items-center justify-between gap-4"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-[#0A3B23] dark:bg-[#1E5C3A] text-white flex items-center justify-center shrink-0">
+                  <Headset className="w-5 h-5 text-[#89CF29]" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm text-[#1C2B23] dark:text-[#ECF1ED]">
+                    St.George AI Customer Support
+                  </div>
+                  <div className="text-xs text-[#5A645F] dark:text-[#9AA8A0] mt-0.5">
+                    24/7 virtual banking assistant for balances, cards, PayID, and statements.
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#757D78] dark:text-[#8A9890] group-hover:translate-x-0.5 transition-transform shrink-0" />
+            </button>
           </div>
 
           <div className="mt-6 pt-4 border-t border-[#ECECEC] dark:border-[#24332B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A645F] dark:text-[#9AA8A0]">
@@ -868,6 +923,7 @@ export default function App() {
             onOpenDigitalCard={() => handleOpenToolWhileLoggedIn('digital-card')}
             onOpenBranchAtm={() => handleOpenToolWhileLoggedIn('branch-atm')}
             onOpenStatements={() => handleOpenToolWhileLoggedIn('statements')}
+            onOpenSupport={() => handleOpenToolWhileLoggedIn('support')}
           />
         );
       }
@@ -877,6 +933,7 @@ export default function App() {
             messages={state.messages}
             onMarkRead={handleMarkMessageRead}
             onMarkAllRead={handleMarkAllMessagesRead}
+            onOpenSupport={() => handleOpenToolWhileLoggedIn('support')}
           />
         );
       }
@@ -890,6 +947,7 @@ export default function App() {
         onPayFromAccount={handlePayFromAccount}
         onOpenDigitalCard={() => handleOpenToolWhileLoggedIn('digital-card')}
         onOpenQuickBalanceSetup={() => handleOpenToolWhileLoggedIn('profile')}
+        onOpenSupport={() => handleOpenToolWhileLoggedIn('support')}
         onBack={() => {
           setMobileSubViewOpen(false);
           setWelcomeTool(null);
@@ -938,6 +996,7 @@ export default function App() {
               onOpenFavourites={() => handlePayFromAccount(state.accounts[0].id)}
               onOpenDigitalCard={() => handleOpenToolWhileLoggedIn('digital-card')}
               onOpenBranchAtm={() => handleOpenToolWhileLoggedIn('branch-atm')}
+              onOpenSupport={() => handleOpenToolWhileLoggedIn('support')}
               onLogout={handleLogout}
             />
           )}
