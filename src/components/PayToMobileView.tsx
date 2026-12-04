@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { BankAccount } from '../types/banking';
+import { useBackHandler } from '../hooks/useNavigationHistory';
 import { formatCurrency, formatTimestampNow } from '../utils/formatters';
 import { PaymentDetailsScreen } from './PaymentReceiptViews';
 import { StGeorgeDragonMark } from './StGeorgeBrand';
@@ -44,6 +45,14 @@ export function PayToMobileView({
     transactionDate: string;
   } | null>(null);
   const [showFullReceipt, setShowFullReceipt] = useState(false);
+
+  useBackHandler('ptm-collected', Boolean(collectedReceipt), () => {
+    setCollectedReceipt(null);
+    setShowFullReceipt(false);
+  });
+  useBackHandler('ptm-full-receipt', Boolean(collectedReceipt) && showFullReceipt, () =>
+    setShowFullReceipt(false)
+  );
 
   const handleUseDemoCode = () => {
     setMobileNumber('0412 345 678');

@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BankAccount, Transaction } from '../types/banking';
+import { useBackHandler } from '../hooks/useNavigationHistory';
 import { formatBsb, formatCurrency } from '../utils/formatters';
 import { PaymentDetailsScreen, PaymentReceiptData } from './PaymentReceiptViews';
 import { StatementOfAccountView } from './StatementOfAccountView';
@@ -86,6 +87,9 @@ export function AccountDetailPanel({
   const [showScheduled, setShowScheduled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceiptData | null>(null);
+
+  useBackHandler('account-subtab', subTab !== 'transactions', () => setSubTab('transactions'));
+  useBackHandler('account-receipt', Boolean(selectedReceipt), () => setSelectedReceipt(null));
 
   const accountTransactions = useMemo(
     () => transactions.filter((t) => t.accountId === account.id),

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRightLeft, Building2, Receipt, Smartphone, Star, UserPlus } from 'lucide-react';
 import { BankAccount, Payee } from '../types/banking';
+import { useBackHandler } from '../hooks/useNavigationHistory';
 import { formatBsb, formatCurrency } from '../utils/formatters';
 import {
   PaymentDetailsScreen,
@@ -76,6 +77,15 @@ export function PaymentsView({
   const [receiptStep, setReceiptStep] = useState<'sent' | 'details'>('sent');
   const [lastPayeeDraft, setLastPayeeDraft] = useState<Omit<Payee, 'id'> | null>(null);
   const [addedFavourite, setAddedFavourite] = useState(false);
+
+  useBackHandler('payments-pay-to-mobile', mode === 'pay-to-mobile', () => setMode('pay'));
+  useBackHandler('payments-receipt', Boolean(receipt), () => {
+    setReceipt(null);
+    setReceiptStep('sent');
+  });
+  useBackHandler('payments-receipt-details', Boolean(receipt) && receiptStep === 'details', () =>
+    setReceiptStep('sent')
+  );
 
   const fromAccount = accounts.find((a) => a.id === fromId) || accounts[0];
 

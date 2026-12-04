@@ -14,6 +14,7 @@ import {
   Check,
 } from 'lucide-react';
 import { ActiveTab, BankAccount } from '../types/banking';
+import { useBackHandler } from '../hooks/useNavigationHistory';
 import { formatBsb, formatCurrency } from '../utils/formatters';
 import { StGeorgeAppLogo, StGeorgeDragonMark } from './StGeorgeBrand';
 
@@ -53,6 +54,9 @@ export function DashboardScreen({
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copiedPrimary, setCopiedPrimary] = useState(false);
+
+  useBackHandler('dashboard-menu', menuOpen, () => setMenuOpen(false));
+  useBackHandler('dashboard-summary', summaryOpen, () => setSummaryOpen(false));
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
   const primaryAccount = accounts[0];

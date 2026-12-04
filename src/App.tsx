@@ -27,6 +27,7 @@ import { SplashScreen } from './components/SplashScreen';
 import { StatementOfAccountView } from './components/StatementOfAccountView';
 import { StGeorgeAppLogo } from './components/StGeorgeBrand';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { useBackHandler } from './hooks/useNavigationHistory';
 import { INITIAL_BANKING_STATE } from './data/initialBankingData';
 import {
   ActiveTab,
@@ -125,6 +126,31 @@ export default function App() {
     setWelcomeTool(null);
     setMobileSubViewOpen(false);
   };
+
+  const handleCloseWorkspaceSubView = () => {
+    setMobileSubViewOpen(false);
+    setActiveTab('accounts');
+    setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
+  };
+
+  const handleCloseWelcomeTool = () => {
+    const returnToTab = state.isLoggedIn && activeTab !== 'accounts' ? activeTab : null;
+    setWelcomeTool(null);
+    if (returnToTab) {
+      setDesktopRight({ kind: 'tab', tab: returnToTab });
+    } else {
+      setMobileSubViewOpen(false);
+      setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
+    }
+  };
+
+  useBackHandler('app-logged-in', state.isLoggedIn, handleLogout);
+  useBackHandler(
+    'app-workspace-subview',
+    state.isLoggedIn && (activeTab !== 'accounts' || (mobileSubViewOpen && !welcomeTool)),
+    handleCloseWorkspaceSubView
+  );
+  useBackHandler('app-welcome-tool', Boolean(welcomeTool), handleCloseWelcomeTool);
 
   const handleSelectAccountInDashboard = (accountId: string) => {
     setState((prev) => ({
@@ -500,11 +526,7 @@ export default function App() {
             card={state.digitalCard}
             onUpdateCard={handleUpdateDigitalCard}
             onRefreshCvv={handleRefreshCvv}
-            onBack={() => {
-              setWelcomeTool(null);
-              setMobileSubViewOpen(false);
-              setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
-            }}
+            onBack={handleCloseWelcomeTool}
           />
         );
       }
@@ -518,15 +540,7 @@ export default function App() {
             onSelectAccount={(accId) =>
               setState((prev) => ({ ...prev, selectedAccountId: accId }))
             }
-            onBack={() => {
-              setWelcomeTool(null);
-              setMobileSubViewOpen(false);
-              setDesktopRight(
-                state.isLoggedIn
-                  ? { kind: 'tab', tab: 'services' }
-                  : { kind: 'account', accountId: state.selectedAccountId }
-              );
-            }}
+            onBack={handleCloseWelcomeTool}
           />
         );
       }
@@ -554,11 +568,7 @@ export default function App() {
           <QuickBalanceSetupModal
             accounts={state.accounts}
             onUpdateAccountSetting={handleUpdateQuickBalanceAccountSetting}
-            onClose={() => {
-              setWelcomeTool(null);
-              setMobileSubViewOpen(false);
-              setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
-            }}
+            onClose={handleCloseWelcomeTool}
           />
         );
       }
@@ -572,11 +582,7 @@ export default function App() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setWelcomeTool(null);
-                  setMobileSubViewOpen(false);
-                  setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
-                }}
+                onClick={handleCloseWelcomeTool}
                 className="p-1.5 rounded-full hover:bg-black/5 text-[#5A645F] cursor-pointer"
                 aria-label="Close offer"
               >
@@ -608,11 +614,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setWelcomeTool(null);
-                  setMobileSubViewOpen(false);
-                  setDesktopRight({ kind: 'account', accountId: state.selectedAccountId });
-                }}
+                onClick={handleCloseWelcomeTool}
                 className="px-4 py-2.5 text-sm font-medium text-[#1C2B23] bg-[#EFEFEF] hover:bg-[#E2E2E2] rounded-[4px] cursor-pointer"
               >
                 Back
@@ -858,14 +860,22 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setMobileSubViewOpen(false);
-                  setWelcomeTool(null);
-                  setActiveTab('accounts');
+                  if (welcomeTool) {
+                    handleCloseWelcomeTool();
+                  } else {
+                    handleCloseWorkspaceSubView();
+                  }
                 }}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D71518] min-h-[40px] px-2 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>{state.isLoggedIn ? 'Accounts' : 'Welcome'}</span>
+                <span>
+                  {welcomeTool && state.isLoggedIn && activeTab !== 'accounts'
+                    ? 'Back'
+                    : state.isLoggedIn
+                    ? 'Accounts'
+                    : 'Welcome'}
+                </span>
               </button>
               <span className="text-xs font-semibold text-[#1C2B23]">St.George Bank</span>
               <div className="w-16" />
